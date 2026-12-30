@@ -2,7 +2,7 @@
 
 SolarIQ is a rooftop solar feasibility planner for Indian households and small businesses, starting with Tamil Nadu. Enter a location, usable roof area and consumption. Compare system sizes and cleaning plans, inspect a 25-year projection, save reports in the browser or download a PDF.
 
-[Desktop homepage](documentation/homepage.jpg) · [Mobile homepage](documentation/homepage-mobile.jpg) · [Example Chennai report](documentation/report.png) calculated with 42 m² of usable roof, 350 kWh monthly consumption and default cost assumptions.
+[Desktop homepage](documentation/homepage.jpg) · [Mobile homepage](documentation/homepage-mobile.jpg) · [Mobile size comparison](documentation/size-comparison.png) · [Example Chennai report](documentation/report.png) calculated with 42 m² of usable roof, 350 kWh monthly consumption and default cost assumptions.
 
 **Use your own electricity rates and installation quote.** The built-in prices are assumptions. The optional Tamil Nadu tariff is a July 2024 historical reference. This is an independent research tool. It does not certify structural suitability, subsidy eligibility, utility terms or future savings.
 
@@ -26,9 +26,13 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --strictPort
 On macOS or Linux substitute `.venv/bin/python` for `.venv/Scripts/python`. Open [the assessment](http://127.0.0.1:5173/) or [the API explorer](http://127.0.0.1:8000/docs). The Vite server proxies `/api` to FastAPI on port 8000.
 
 1. Start at `/` with a city or PIN code, use device location, or select **Choose on map**. The [assessment](http://127.0.0.1:5173/assessment) also accepts streets and coordinate pairs. The initial marker defaults to Chennai city centre. Tap the map or drag the pin to refine it.
-2. Zoom to the roof. Select **Draw rooftop**, add corners in perimeter order, then confirm the area. Alternatively enter square metres in Property. Subtract obstructions.
-3. Set the budget, panel direction and water constraints. Use monthly units or energy charges without taxes and fixed charges. Review advanced assumptions.
-4. Run the assessment. Change scenarios in Finances, compare sizes, or select an earlier step to recalculate. Saved reports include location and financial inputs in local browser storage. Delete them from Saved reports on shared devices.
+2. Draw the roof or enter usable area in m² or ft². Subtract obstructions and check the marker.
+3. Set budget, panel direction and water constraints. Select one or two months and enter total units or energy charges without taxes and fixed charges. Check the monthly conversion, rates and export arrangement. Tamil guidance is available on the property and electricity steps.
+4. Run the assessment. Compare daytime use, production scenarios, nearby sizes and two installer offers. Check **Before you decide** for year-one cash flows. Saved reports retain precise location and inputs in local browser storage. Delete them on shared devices.
+
+**Sharing and privacy.** Preview the location before downloading. The PDF uses locality or city when available, otherwise it withholds location. Enable precise coordinates for a single export. Street addresses, quote text and meter data stay out of the PDF. Recalculate older reports to see new comparisons.
+
+**Optional interval data.** Upload a CSV with header `timestamp,kWh` and complete local days at 15, 30 or 60 minute intervals, starting at midnight. A row such as `2025-01-01 00:00,0.25` represents consumption during the interval starting at midnight. The browser summarises demand from 08:00 to 17:00 without uploading the file or changing assumed self-use.
 
 ## Tamil Nadu coverage
 

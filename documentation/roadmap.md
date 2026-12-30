@@ -8,6 +8,10 @@
 
 ## Verification and limits
 
+Browser tests cover a 390 px viewport. Household usability and physical-device accessibility checks remain open. Test bill conversion, explanation of reversals, extra-panel comparisons and private sharing with Tamil readers and keyboard users.
+
+The release maintainer owns tariff and incentive review. Before publishing a rate, check the utility order, consumer category, billing period, export arrangement, effective date and scheme guidance. Record sources in the model notes, update boundary tests and regenerate study previews. The July 2024 example remains historical. No live tariff feed is connected.
+
 The local workflow used Chennai and the SQLite cache. The eight-city run used grid estimates from Open-Meteo. NASA POWER responded for Chennai. PVGIS redirected to a temporary unavailability page. Earth Engine and Google Solar require authorised projects and have not been verified against live accounts.
 
 The current model assumes evenly distributed demand and separate export compensation. It does not settle actual utility invoices. The historical tariff is for comparison. No tariff or incentive is inferred from location. Raw provider data may be revised. The model has not been calibrated against rooftop meters or local maintenance measurements.
