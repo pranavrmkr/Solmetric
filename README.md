@@ -1,0 +1,67 @@
+# SolarIQ
+
+SolarIQ is a rooftop solar feasibility planner for Indian households and small businesses, starting with Tamil Nadu. Enter a location, usable roof area and consumption. Compare system sizes and cleaning plans, inspect a 25-year projection, save reports in the browser or download a PDF.
+
+[View an example Chennai report](documentation/report.png) calculated with 42 m² of usable roof, 350 kWh monthly consumption and default cost assumptions.
+
+**Use your own electricity rates and installation quote.** The built-in prices are assumptions. The optional Tamil Nadu tariff is a July 2024 historical reference. This is an independent research tool. It does not certify structural suitability, subsidy eligibility, utility terms or future savings.
+
+## Local setup
+
+Use Python 3.12, Node.js 24 and npm. Start from the repository root. The default setup uses SQLite and public non-commercial weather endpoints. Internet access is needed on the first assessment and for map tiles.
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python -m pip install -r backend/requirements.txt
+npm ci --prefix frontend
+.venv/Scripts/python -m uvicorn backend.main:app --reload --reload-dir backend --no-access-log
+```
+
+In another terminal at the repository root, run the following.
+
+```sh
+npm --prefix frontend run dev -- --host 127.0.0.1 --strictPort
+```
+
+On macOS or Linux substitute `.venv/bin/python` for `.venv/Scripts/python`. Open [the assessment](http://127.0.0.1:5173/) or [the API explorer](http://127.0.0.1:8000/docs). The Vite server proxies `/api` to FastAPI on port 8000.
+
+1. Search a city, street, PIN code or coordinate pair. The initial marker is Chennai city centre. Refine it by tapping the map, dragging the pin or using device location.
+2. Zoom to the roof. Select **Draw rooftop**, add corners in perimeter order, then confirm the area. Alternatively enter square metres in Property. Subtract obstructions.
+3. Set the budget, panel direction and water constraints. Use monthly units or energy charges without taxes and fixed charges. Review advanced assumptions.
+4. Run the assessment. Change scenarios in Finances, compare sizes, or select an earlier step to recalculate. Saved reports include location and financial inputs in local browser storage. Delete them from Saved reports on shared devices.
+
+## Storage and providers
+
+Copy `.env.example` to `.env` only when customising providers or storage. Keep it out of version control. See [data sources and limitations](documentation/models.md) before public or commercial use.
+
+For PostgreSQL, set a unique URL-safe `POSTGRES_PASSWORD` in `.env`. Set `DATABASE_URL` to `postgresql://solariq:<password>@127.0.0.1:5432/solariq` using the same password. Run `docker compose up -d db` and restart FastAPI. The first database startup runs [the PostGIS migration](database/001_cache.sql). For an existing PostGIS database, run `psql -d solariq -f database/001_cache.sql` with permission to create the extension. Without a URL the cache lives at `.local/weather.sqlite`.
+
+Optional Google checks appear under Solar potential only if configured. Use a restricted server-side `GOOGLE_SOLAR_KEY` with Solar API enabled. For Earth Engine, install `backend/earth-requirements.txt` with pip, configure Google Application Default Credentials for a registered project and set `EARTH_ENGINE_PROJECT`. The check sends an exact pin only when requested. Enable billing or paid providers only after checking your own terms, quotas and cost limits.
+
+## Development checks
+
+```powershell
+.venv/Scripts/ruff check backend tests
+.venv/Scripts/ruff format --check backend tests
+.venv/Scripts/python -m pytest -q
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend run e2e
+```
+
+The build runs strict TypeScript checks and produces `frontend/dist`. The browser suite needs both servers, Chrome and weather access. It uses a fresh browser profile. The PostGIS integration test runs only with `TEST_DATABASE_URL` pointing to a disposable database. GitHub Actions provides one. Format changes with Ruff and Prettier. Use lowercase commit subjects without punctuation.
+
+## Research and code layout
+
+Run `.venv/Scripts/python -m backend.research documentation/study.json > cities.csv` to compare Chennai, Delhi, Jaipur, Mumbai, Bengaluru, Ahmedabad, Kochi and Coimbatore with common assumptions. The script spaces out city requests. Save the configuration, provider versions, execution date and code revision with results. A fixed tariff isolates climate effects and does not represent each city's utility.
+
+| Path | Responsibility |
+| --- | --- |
+| `frontend/src` | React wizard, Leaflet map, Recharts dashboard and PDF export |
+| `backend` | FastAPI, source adapters, pvlib, dust removal, economics and ranking |
+| `database` | PostGIS cache schema |
+| `tests`, `frontend/e2e` | Python tests and browser workflow tests. Vitest tests live beside the frontend code |
+| `documentation` | [API](documentation/api.md), [methodology](documentation/models.md), [roadmap](documentation/roadmap.md) and study inputs |
+
+For deployment serve the built frontend and proxy `/api` on the same HTTPS origin. Restrict request rates and concurrent simulations. Disable query logging, review provider licences, and configure appropriate authentication before exposing paid integrations.
