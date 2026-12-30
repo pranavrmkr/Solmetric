@@ -13,10 +13,33 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
     timeout: 65000,
   });
   await expect(page.locator(".metrics").first()).toContainText("kWp");
+  await page.getByRole("button", { name: "Cleaning & water" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(5);
+  await page.getByRole("button", { name: "Finances" }).click();
+  await page.getByRole("button", { name: "Optimistic" }).click();
+  await expect(page.getByText("Levelised energy cost")).toBeVisible();
+  await page.getByRole("button", { name: "Compare sizes" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(14);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  const pdf = await download;
+  expect(pdf.suggestedFilename()).toBe("SolarIQ-assessment.pdf");
+  await pdf.saveAs("../.local/assessment.pdf");
   await page.getByRole("button", { name: "Save report" }).click();
   await expect(page.locator("dialog .saved")).toHaveCount(1);
   await page.locator(".saved button").first().click();
   await expect(page.getByText("Your solar report")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".report")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "Edit inputs" }).click();
+  await page.getByLabel("Monthly consumption").fill("250");
+  await page.getByRole("button", { name: "Run assessment" }).click();
+  await expect(page.getByText(/250 kWh\/month/)).toBeVisible({
+    timeout: 15000,
+  });
 });
 test("measure the roof and adjust its area", async ({ page }) => {
   await page.goto("http://127.0.0.1:5173/");

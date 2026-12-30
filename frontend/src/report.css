@@ -1,0 +1,145 @@
+.report {
+  min-width: 0;
+}
+.report p {
+  max-width: 85ch;
+}
+.report .note {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.report .notice {
+  background: #fff4d8;
+  padding: 14px;
+  border-radius: 8px;
+}
+.tabs,
+.options {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  overflow: auto;
+  margin-top: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button,
+.options button {
+  min-height: 48px;
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+.tabs button[aria-pressed="true"],
+.options button[aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--green);
+}
+.options {
+  margin-top: 12px;
+  font-size: 14px;
+  border: none;
+}
+.chart {
+  height: 282px;
+  width: 100%;
+  margin: 24px 0;
+  font-size: 13px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 42px;
+}
+dl {
+  font-size: 15px;
+}
+dl div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  font-weight: 600;
+  text-align: right;
+  margin: 0;
+}
+.scroll {
+  overflow: auto;
+  margin-top: 18px;
+  max-height: 490px;
+}
+table {
+  width: 100%;
+  font-size: 14px;
+  border-spacing: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+td,
+th {
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--line);
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: white;
+}
+th,
+th:first-child {
+  background: #f5f6f3;
+  color: var(--muted);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+th:first-child {
+  z-index: 2;
+}
+.chosen td {
+  background: var(--soft);
+  font-weight: 650;
+  color: var(--green);
+}
+.compare {
+  margin-top: 18px;
+}
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .chart {
+    height: 228px;
+    font-size: 12px;
+  }
+  .tabs,
+  .options {
+    gap: 14px;
+  }
+  .tabs button,
+  .options button {
+    font-size: 14px;
+  }
+  .report .tools button {
+    min-height: 40px;
+  }
+  .report .tools {
+    gap: 8px;
+  }
+  dl,
+  table {
+    font-size: 13px;
+  }
+  .report details {
+    overflow: auto;
+  }
+}

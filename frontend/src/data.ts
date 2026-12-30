@@ -68,7 +68,7 @@ export interface Financial {
   billSavings: number;
   payback: number | null;
   discounted: number | null;
-  roi: number;
+  roi: number | null;
   irr: number | null;
   lcoe: number;
   npv: number;
@@ -84,7 +84,47 @@ export interface Report {
   grid: { grid: number[]; interpolated: number };
   forecast: { day: string; mm: number }[] | null;
   monthly: number[];
-  alternatives: { kw: number; npv: number }[];
+  alternatives: {
+    kw: number;
+    npv: number;
+    net: number;
+    method: string;
+    kwh: number;
+  }[];
+  scenarios: (Financial & { name: string })[];
+  air: null | {
+    grid: number[];
+    interpolated: number;
+    pm25: number;
+    pm10: number;
+    dust: number;
+    dry: number;
+    washes: number;
+    extrapolated: boolean;
+  };
+  loss: number;
+  lostValue: number;
+  clean: number;
+  usage: number;
+  subsidy: number;
+  cleaning: {
+    name: string;
+    interval: number;
+    count: number;
+    setup: number;
+    water: number;
+    service: number;
+    operating: number;
+    efficiency: number;
+    recovered: number;
+    value: number;
+    net: number;
+    payback: number | null;
+    delta: number;
+    eligible: boolean;
+    chosen: boolean;
+  }[];
+  dust: { day: string; rainOnly: number; selected: number }[];
   climate: {
     ghi: number;
     poa: number;

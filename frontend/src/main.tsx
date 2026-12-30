@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Check,
@@ -25,7 +25,9 @@ import {
 } from "./data";
 import { Location } from "./Location";
 import { Inputs } from "./Inputs";
-import { Results } from "./Results";
+const Results = lazy(() =>
+  import("./Results").then((m) => ({ default: m.Results })),
+);
 import "./style.css";
 
 const steps = ["Location", "Property", "Electricity", "Results"];
@@ -63,7 +65,7 @@ function App() {
   }
   function select(p: Place) {
     choose(p);
-    if (cities.includes(p))
+    if (p.name.includes(","))
       set({
         provider: p.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
         slabs: false,
@@ -196,15 +198,17 @@ function App() {
               next={() => move(1)}
             />
           ) : step === 3 && result ? (
-            <Results
-              key={JSON.stringify(result.site)}
-              item={result}
-              edit={() => move(2)}
-              save={() => {
-                persist([result, ...reports.filter((x) => x !== result)]);
-                modal("Saved reports");
-              }}
-            />
+            <Suspense fallback={<p>Loading charts…</p>}>
+              <Results
+                key={JSON.stringify([result.site, result.data])}
+                item={result}
+                edit={() => move(2)}
+                save={() => {
+                  persist([result, ...reports.filter((x) => x !== result)]);
+                  modal("Saved reports");
+                }}
+              />
+            </Suspense>
           ) : (
             <Inputs
               step={step}

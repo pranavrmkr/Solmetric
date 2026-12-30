@@ -1,0 +1,231 @@
+import { jsPDF } from "jspdf";
+import { autoTable } from "jspdf-autotable";
+import { fmt, months, type Saved } from "./data";
+
+export function download({ site, report: r, date, data: d }: Saved) {
+  const doc = new jsPDF();
+  const f = r.financial,
+    c = r.climate;
+  const inr = (v: number) => "INR " + Math.round(v).toLocaleString("en-IN");
+  const heading = (title: string) => {
+    doc.setFillColor("#104f3b").rect(0, 0, 210, 30, "F");
+    doc
+      .setTextColor("#ffcc61")
+      .setFontSize(17)
+      .setFont("helvetica", "bold")
+      .text("SolarIQ", 14, 18);
+    doc
+      .setTextColor("#ffffff")
+      .setFontSize(13)
+      .text(title, 196, 18, { align: "right" });
+    doc.setTextColor("#26473b").setFont("helvetica", "normal").setFontSize(10);
+  };
+  const grid = (top: number, head: string[], body: string[][]) =>
+    autoTable(doc, {
+      startY: top,
+      head: [head],
+      body,
+      theme: "striped",
+      styles: { fontSize: 9, cellPadding: 2.3 },
+      headStyles: { fillColor: "#206449" },
+      alternateRowStyles: { fillColor: "#f2f6f2" },
+    });
+  const note = (text: string, y: number) =>
+    doc
+      .setTextColor("#42554c")
+      .setFontSize(10)
+      .text(doc.splitTextToSize(text, 180), 14, y);
+  heading("Rooftop assessment   /   " + date);
+  note(
+    site.name.replace(/[^ -~]/g, "").slice(0, 70) +
+      "   |   " +
+      site.lat.toFixed(5) +
+      " N, " +
+      site.lon.toFixed(5) +
+      " E",
+    42,
+  );
+  doc
+    .setFontSize(17)
+    .setFont("helvetica", "bold")
+    .text(
+      (f.npv > 0 ? "Recommended" : "Review before investing") +
+        "   /   " +
+        r.kw +
+        " kWp",
+      14,
+      55,
+    );
+  doc.setFont("helvetica", "normal");
+  note(
+    r.kw * 2 +
+      " panels use an estimated " +
+      r.kw * 6 +
+      " m². Best 25-year NPV of " +
+      r.alternatives.length +
+      " sizes. " +
+      (r.air
+        ? "Includes estimated soiling."
+        : "Air unavailable. Dust and cleaning excluded."),
+    63,
+  );
+  grid(
+    74,
+    ["Investment", "Year 1 net", "Simple payback", "25-year NPV"],
+    [[inr(f.investment), inr(f.net), fmt(f.payback, " years"), inr(f.npv)]],
+  );
+  grid(
+    100,
+    [
+      "Production case",
+      "kWh / year",
+      "Net savings, year 1",
+      "Lifetime net",
+      "IRR",
+    ],
+    r.scenarios.map((x) => [
+      x.name,
+      fmt(x.kwh),
+      inr(x.net),
+      inr(x.lifetime),
+      fmt(x.irr, "%"),
+    ]),
+  );
+  note(
+    "Sensitivity cases vary output by +/-10%. Electricity use " +
+      fmt(r.usage, " kWh/month") +
+      ". " +
+      (d.slabs
+        ? "TN July 2024 domestic slabs."
+        : "Assumed energy price INR " + d.tariff + "/kWh.") +
+      " Export INR " +
+      d.export +
+      "/kWh. Assumed subsidy " +
+      inr(r.subsidy) +
+      ".",
+    147,
+  );
+  grid(
+    161,
+    ["Month", "Peak sun hours", "Generated kWh"],
+    months.map((m, i) => [m, fmt(c.sun[i]), fmt(r.monthly[i])]),
+  );
+  note(
+    "Open-Meteo ERA5 and CAMS, 2023-2025. Regional model estimates require a site survey. Confirm tariffs and incentives with your provider.",
+    281,
+  );
+  doc.addPage();
+  heading("Maintenance and assumptions");
+  note(
+    "Weather grid " +
+      r.grid.grid.join(", ") +
+      ". Daily sunlight " +
+      fmt(c.ghi, " kWh/m²") +
+      ", mean temperature " +
+      fmt(c.temp, " C") +
+      ", annual rain " +
+      fmt(c.rain, " mm") +
+      ". Generation " +
+      fmt(f.kwh, " kWh/year") +
+      ", estimated avoided grid emissions " +
+      fmt(f.kwh * d.carbon, " kg CO2/year") +
+      ".",
+    43,
+  );
+  if (r.air) {
+    const chosen = r.cleaning.find((x) => x.chosen)!;
+    note(
+      "Selected strategy: " +
+        chosen.name +
+        (chosen.interval ? " at " + chosen.interval + " days when due" : "") +
+        ". Annual residual loss " +
+        fmt(r.loss, " kWh") +
+        " worth " +
+        inr(r.lostValue) +
+        ". PM2.5 / PM10: " +
+        fmt(r.air.pm25) +
+        " / " +
+        fmt(r.air.pm10, " ug/m³") +
+        ".",
+      62,
+    );
+    grid(
+      76,
+      [
+        "Strategy",
+        "Days",
+        "L/yr",
+        "Setup",
+        "Cost/yr",
+        "kWh saved",
+        "NPV change",
+      ],
+      r.cleaning.map((x) => [
+        x.name + (x.eligible ? "" : " *"),
+        String(x.interval || "-"),
+        fmt(x.water),
+        inr(x.setup),
+        inr(x.service + x.operating),
+        fmt(x.recovered),
+        inr(x.delta),
+      ]),
+    );
+    note(
+      "* Excluded by water, equipment or budget constraints. Changes relative to rainfall alone. Confirm manufacturer requirements and water quality before installation.",
+      143,
+    );
+  } else
+    note(
+      "Air quality history unavailable. The financial projection excludes cleaning and dust losses.",
+      75,
+    );
+  grid(
+    160,
+    ["Model input", "Assumed or entered value"],
+    [
+      [
+        "Panel orientation",
+        d.tilt +
+          " deg tilt, " +
+          d.azimuth +
+          " deg azimuth, " +
+          d.shade +
+          "% shade",
+      ],
+      [
+        "Installation / non-cleaning upkeep",
+        inr(d.cost) + " / " + inr(d.upkeep) + " per kWp",
+      ],
+      [
+        "Self-use / annual degradation",
+        d.self_use + "% / " + d.degradation + "%",
+      ],
+      [
+        "Annual tariff growth / discount rate",
+        d.growth + "% / " + d.discount + "%",
+      ],
+      [
+        "Loan share / interest / duration",
+        d.loan + "% / " + d.interest + "% / " + d.term + " years",
+      ],
+      [
+        "Equity / discounted payback",
+        inr(f.equity) + " / " + fmt(f.discounted, " years"),
+      ],
+      [
+        "Water and manual wash",
+        inr(d.water_cost) + "/kL and " + inr(d.cleaning) + "/visit",
+      ],
+      ["Inverter in year 12", inr(d.inverter) + "/kWp"],
+      [
+        "Equity ROI / levelised cost",
+        fmt(f.roi, "%") + " / INR " + fmt(f.lcoe, "/kWh", 2),
+      ],
+    ],
+  );
+  note(
+    "pvlib PVWatts with Faiman temperature, HSU surface deposition and 25-year discounted cash flows. Water and maintenance costs are assumptions. Data via Open-Meteo (CC BY 4.0). A dash indicates no applicable result.",
+    266,
+  );
+  doc.save("SolarIQ-assessment.pdf");
+}
