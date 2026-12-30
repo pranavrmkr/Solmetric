@@ -50,7 +50,7 @@ npm --prefix frontend run build
 npm --prefix frontend run e2e
 ```
 
-The build runs strict TypeScript checks and produces `frontend/dist`. The browser suite needs both servers, Chrome and weather access. It uses a fresh browser profile. The PostGIS integration test runs only with `TEST_DATABASE_URL` pointing to a disposable database. GitHub Actions provides one. Format changes with Ruff and Prettier. Use lowercase commit subjects without punctuation.
+The build runs strict TypeScript checks and produces `frontend/dist`. The browser suite starts the built preview on port 4173 and needs FastAPI, Chrome and weather access. It uses a fresh browser profile. The PostGIS integration test runs only with `TEST_DATABASE_URL` pointing to a disposable database. GitHub Actions provides one. Format changes with Ruff and Prettier. Use lowercase commit subjects without punctuation.
 
 ## Research and code layout
 

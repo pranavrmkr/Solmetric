@@ -3,7 +3,7 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
   page,
 }) => {
   test.setTimeout(90000);
-  await page.goto("http://127.0.0.1:5173/");
+  await page.goto("/");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Usable roof area").fill("42");
   await page.getByRole("button", { name: "Continue" }).click();
@@ -48,7 +48,7 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
   });
 });
 test("measure the roof and adjust its area", async ({ page }) => {
-  await page.goto("http://127.0.0.1:5173/");
+  await page.goto("/");
   await page.getByText("Draw rooftop").click();
   const map = page.locator(".tiles");
   for (const [x, y] of [
