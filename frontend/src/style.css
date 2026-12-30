@@ -588,6 +588,80 @@ label > input:not([type="checkbox"]) {
   flex: 1;
   color: #153726;
 }
+.areaEntry {
+  align-self: end;
+}
+.areaEntry .field {
+  margin-top: 8px;
+  padding-right: 0;
+}
+.areaEntry select {
+  height: 42px;
+  border: none;
+  color: var(--green);
+  font-weight: 600;
+}
+.field:focus-within {
+  border-color: var(--green);
+}
+.form input,
+.form select,
+.form label {
+  min-width: 0;
+  max-width: 100%;
+}
+.hint,
+.conversion {
+  background: var(--soft);
+  padding: 16px 20px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.conversion {
+  align-self: end;
+  padding: 11px 15px;
+  color: var(--green);
+}
+.form .hint small,
+.privacy,
+.approx {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #45584f;
+  margin-top: 8px;
+}
+.finder .privacy {
+  font-size: 12px;
+  max-width: fit-content;
+  background: #fff9eeeb;
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+.roofConfirm {
+  margin: 0 0 6px;
+}
+.approx {
+  margin: 0 0 14px;
+}
+.form details p {
+  margin-bottom: 16px;
+}
+.form input[type="file"] {
+  height: auto;
+  padding: 12px;
+}
+.form h3 {
+  margin-top: 28px;
+}
+@media (max-width: 800px) {
+  .location .roofConfirm,
+  .location .approx {
+    order: 3;
+    margin: 0;
+  }
+}
 .check {
   flex-direction: row;
   align-items: center;

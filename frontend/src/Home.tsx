@@ -54,7 +54,7 @@ const walkthrough = [
   ],
   [
     "Add your electricity bill",
-    "Enter a typical month’s electricity use or bill amount. Add your tariff and budget, and tell us about shade and water availability.",
+    "Enter one or two months of electricity use or energy charges. Add your tariff and budget, and tell us about shade and water availability.",
     "usage",
     "A household checking energy charges on a bill",
   ],
@@ -241,6 +241,9 @@ function RoofSearch({ onStart, busy }: Pick<Props, "onStart" | "busy">) {
         )}
       </form>
       {message && <p role="alert">{message}</p>}
+      <small className="privacy">
+        Online searches may go to OpenStreetMap. Leave out personal details.
+      </small>
       <div className="alternates">
         <button onClick={locate} disabled={disabled}>
           <LocateFixed />
@@ -458,7 +461,7 @@ const questions = [
   ],
   [
     "Can I use a two-month electricity bill?",
-    "Yes. Divide the units or energy charges by two to get a monthly average. If you use the bill amount, exclude fixed charges and taxes.",
+    "Yes. Choose two months and enter the full units or energy charges. SolarIQ shows the monthly average. Leave out fixed charges and taxes.",
   ],
   [
     "Does the estimate include subsidies?",

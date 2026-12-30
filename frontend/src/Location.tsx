@@ -21,6 +21,7 @@ import {
   searchPlaces,
   fmt,
   polygonArea,
+  publicLocation,
   type Place,
 } from "./data";
 
@@ -58,7 +59,15 @@ export function Location({ site, choose, next, outline, measure }: Props) {
       fail("Select a location in India.");
       return;
     }
-    choose(p);
+    const nearSite = Math.hypot(site.lat - p.lat, site.lon - p.lon) < 0.01;
+    const local = publicLocation(site);
+    if (
+      nearSite &&
+      (p.name === "Pinned location" || p.name === "Measured rooftop") &&
+      local !== "Location withheld"
+    )
+      choose({ ...p, locality: local });
+    else choose(p);
     measure([]);
     fail("");
     search("");
@@ -217,7 +226,12 @@ export function Location({ site, choose, next, outline, measure }: Props) {
       .getBounds()
       .getCenter();
     select(
-      { name: "Measured rooftop", lat: center.lat, lon: center.lng },
+      {
+        name: "Measured rooftop",
+        lat: center.lat,
+        lon: center.lng,
+        confirmed: true,
+      },
       map.current!.getZoom(),
     );
     measure(points);
@@ -228,7 +242,8 @@ export function Location({ site, choose, next, outline, measure }: Props) {
       <div className="locForm">
         <h2>Locate your rooftop</h2>
         <label className="searchLabel" htmlFor="address">
-          Search for a town or village, then move the pin to your roof.
+          Find your town and move the pin to your roof. Online searches may go
+          to OpenStreetMap. Omit personal details.
         </label>
         <form
           onSubmit={(e) => {
@@ -287,6 +302,20 @@ export function Location({ site, choose, next, outline, measure }: Props) {
             </small>
           </div>
         </div>
+        <label className="check roofConfirm">
+          <input
+            type="checkbox"
+            checked={!!site.confirmed}
+            onChange={(e) => choose({ ...site, confirmed: e.target.checked })}
+          />
+          I’ve checked this roof on the map
+        </label>
+        {!site.confirmed && (
+          <small className="approx">
+            Approximate location · confirm the building before relying on this
+            estimate.
+          </small>
+        )}
         <button
           className="primary wide"
           disabled={busy || drawing}

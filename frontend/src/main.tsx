@@ -43,8 +43,8 @@ function load(): Saved[] {
 }
 function App() {
   const [home, setHome] = useState(location.pathname !== "/assessment");
-  const [site, choose] = useState(chennai),
-    [data, update] = useState(defaults),
+  const [site, choose] = useState<Place>(chennai),
+    [data, update] = useState<Options>(defaults),
     [outline, plot] = useState<number[][]>([]);
   const [step, go] = useState(0),
     [busy, wait] = useState(false),
@@ -92,12 +92,30 @@ function App() {
     update((old) => ({ ...old, ...changes }));
   }
   function select(p: Place) {
+    const moved =
+      Math.hypot(site.lat - p.lat, site.lon - p.lon) > 0.15 ||
+      (p.name.includes(",") && p.name !== site.name);
+    const changed =
+      Object.entries(defaults).some(
+        ([k, v]) => k !== "provider" && data[k as keyof Options] !== v,
+      ) || Object.values(data.ui ?? {}).some(Boolean);
+    if (
+      moved &&
+      changed &&
+      !(home && result?.example) &&
+      !window.confirm(
+        "Reuse your property, usage and cost inputs at the new location? Choose Cancel to start with defaults.",
+      )
+    )
+      update(defaults);
     choose(p);
-    if (p.name.includes(","))
-      set({
+    if (moved)
+      update((old) => ({
+        ...old,
         provider: p.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
         slabs: false,
-      });
+        ui: { ...old.ui, confirmed: false },
+      }));
   }
   function measure(path: number[][]) {
     plot(path);
@@ -108,7 +126,8 @@ function App() {
     wait(true);
     fail("");
     try {
-      const report = preview ?? await api<Report>("assess", payload(place, options));
+      const report =
+        preview ?? (await api<Report>("assess", payload(place, options)));
       choose(place);
       update(options);
       if (home) {

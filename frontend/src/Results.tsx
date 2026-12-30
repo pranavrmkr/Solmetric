@@ -1,5 +1,16 @@
 import { useState } from "react";
-import { api, money, fmt, months, payload, type Saved } from "./data";
+import {
+  api,
+  money,
+  fmt,
+  months,
+  payload,
+  type Saved,
+  publicLocation,
+  rateLabels,
+} from "./data";
+import { Daytime, NearbySizes, BeforeDecision } from "./Decision";
+import { Quotes } from "./Quotes";
 import { Save, Pencil, Download } from "lucide-react";
 import {
   BarChart,
@@ -41,6 +52,7 @@ const tabs = [
   "Cleaning & water",
   "Finances",
   "Compare sizes",
+  "Installer quotes",
 ];
 export function Results({ item, edit, save }: Props) {
   const { report: r, data: d, site } = item,
@@ -48,6 +60,7 @@ export function Results({ item, edit, save }: Props) {
     c = r.climate,
     a = r.air;
   const [tab, view] = useState(0),
+    [precise, include] = useState(false),
     [scenario, choose] = useState(1),
     [comparison, show] = useState<Comparison>(),
     [waiting, wait] = useState(false),
@@ -55,8 +68,18 @@ export function Results({ item, edit, save }: Props) {
   const f = r.scenarios[scenario];
   const best = r.cleaning.find((x) => x.chosen),
     sprinkler = r.cleaning[3];
-  const rain = r.forecast?.find((x) => x.mm >= d.rain_threshold);
   const daily = r.dust.slice(-120);
+  const last = r.forecast?.at(-1)?.day;
+  const today = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+  const expired = last && last < today;
+  const rain = r.forecast?.find(
+    (x) => x.day >= today && x.mm >= d.rain_threshold,
+  );
+  const [importLabel, exportLabel] = rateLabels(d);
+  const stress = r.sensitivity;
+  const reversed = stress && stress.bestNpv > 0 !== base.npv > 0;
   async function compare() {
     wait(true);
     fail("");
@@ -71,7 +94,7 @@ export function Results({ item, edit, save }: Props) {
   async function pdf() {
     try {
       const { download } = await import("./pdf");
-      download(item);
+      download(item, precise);
     } catch {
       fail("PDF generation failed. Please retry.");
     }
@@ -91,12 +114,57 @@ export function Results({ item, edit, save }: Props) {
             <Save />
             Save report
           </button>
-          <button className="primary" onClick={pdf}>
-            <Download />
-            Download PDF
+          <button
+            className="primary"
+            onClick={() => {
+              include(false);
+              document
+                .querySelector<HTMLDialogElement>("#share-report")
+                ?.showModal();
+            }}
+          >
+            <Download /> Download PDF
           </button>
         </div>
       </div>
+      <dialog id="share-report" aria-labelledby="share-title">
+        <h2 id="share-title">Share your report</h2>
+        <p>
+          Includes expected savings, production, household use, costs,
+          assumptions and cleaning. Installer quote details and full street
+          addresses are excluded.
+        </p>
+        <p className="hint">
+          Location · {publicLocation(site)}
+          {precise
+            ? " · " + site.lat.toFixed(5) + " N, " + site.lon.toFixed(5) + " E"
+            : ""}
+        </p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={precise}
+            onChange={(e) => include(e.target.checked)}
+          />
+          Include precise roof coordinates
+        </label>
+        {reversed && (
+          <p className="notice">
+            Changing daytime self-use reverses this decision. Check the
+            comparison in the PDF.
+          </p>
+        )}
+        <form method="dialog" className="actions">
+          <button className="secondary">Cancel</button>
+          <button className="primary" onClick={pdf}>
+            Create PDF
+          </button>
+        </form>
+      </dialog>
+      <p className="caseLabel">
+        Expected production · {d.self_use}% self-use assumption ·{" "}
+        {site.confirmed ? "Roof checked" : "Approximate location"}
+      </p>
       <div className="metrics">
         {[
           ["Capacity", fmt(r.kw, " kWp")],
@@ -113,6 +181,12 @@ export function Results({ item, edit, save }: Props) {
           </div>
         ))}
       </div>
+      {reversed && (
+        <p className="notice">
+          <strong>Recommendation changes at {stress.percent}% self-use.</strong>{" "}
+          Check the daytime comparison before choosing a system.
+        </p>
+      )}
       <p>
         {r.kw * 2} panels use about {r.kw * 6} m².{" "}
         {base.npv > 0
@@ -124,7 +198,9 @@ export function Results({ item, edit, save }: Props) {
           "Best cleaning strategy — " +
             best.name.toLowerCase() +
             (best.interval
-              ? " every " + best.interval + " days when due."
+              ? best.name === "Weather-based wash"
+                ? " after " + best.interval + " dry days if rain is not due."
+                : " every " + best.interval + " days."
               : ".")}
       </p>
       {!a && (
@@ -135,10 +211,9 @@ export function Results({ item, edit, save }: Props) {
       )}
       <p className="note">
         Modelled on 2023–2025 hourly weather · {item.date} · {d.provider} ·{" "}
-        {fmt(r.usage, " kWh/month")} ·{" "}
-        {d.slabs
-          ? "Historical July 2024 domestic slabs"
-          : fmt(d.tariff, " ₹/kWh") + " assumed import rate"}
+        {fmt(r.usage, " kWh/month")} · Import · {importLabel} · Export ·{" "}
+        {exportLabel} ·{" "}
+        {d.ui?.confirmed ? "Arrangement checked by user" : "Rates unconfirmed"}
       </p>
       {failure && <p role="alert">{failure}</p>}
       <div className="tabs">
@@ -150,6 +225,7 @@ export function Results({ item, edit, save }: Props) {
       </div>
       {tab === 0 && (
         <>
+          <Daytime item={item} />
           <h3>Monthly electricity generation</h3>
           <p>
             {fmt(base.kwh, " kWh")} in year one. A ±10% production sensitivity
@@ -297,6 +373,24 @@ export function Results({ item, edit, save }: Props) {
       {tab === 1 && a && best && (
         <>
           <h3>Panel cleaning</h3>
+          <div className="hint">
+            <strong>
+              {best.name} · {fmt(best.count)} washes per year on average
+            </strong>
+            {best.name === "Weather-based wash" && (
+              <p>
+                Wait for {best.interval} days since the last qualifying rain or
+                wash. Skip washing if rain of at least {d.rain_threshold} mm is
+                due today or in the next two days. Rain resets the count, so
+                some years need no washes.
+              </p>
+            )}
+            <p>
+              Compared with rain alone, {money(best.value)} recovered less{" "}
+              {money(best.service + best.operating)} service and operating costs
+              leaves {money(best.net)} in year one, before equipment costs.
+            </p>
+          </div>
           <p>
             {best.name} has the highest eligible net present value. Estimated
             residual dust loss is {fmt(r.loss, " kWh")} ({money(r.lostValue)})
@@ -316,20 +410,29 @@ export function Results({ item, edit, save }: Props) {
           )}
           <h3>Rain outlook</h3>
           <p>
-            {!r.forecast
-              ? "Forecast unavailable. Check local weather before cleaning."
-              : rain
-                ? "Postpone washing if possible. Rain forecast for " +
-                  rain.day +
-                  " reaches the assumed cleaning threshold."
-                : "No forecast day reaches the cleaning threshold. Follow the selected schedule."}
+            {expired
+              ? "This saved outlook has expired. Rerun the assessment for current rain data."
+              : !r.forecast
+                ? "Forecast unavailable. Check local weather before cleaning."
+                : rain
+                  ? "Postpone washing if possible. Rain forecast for " +
+                    rain.day +
+                    " reaches the assumed cleaning threshold."
+                  : "No forecast day reaches the cleaning threshold. Follow the selected schedule."}
           </p>
           {r.forecast && (
             <p className="note">
               {r.forecast
                 .map((x) => x.day + " · " + fmt(x.mm, " mm"))
                 .join("  /  ")}{" "}
-              · Forecast at assessment time
+              · Forecast at assessment time.{" "}
+              {last &&
+                !expired &&
+                "Check again on " +
+                  new Date(Date.parse(last) + 86400000)
+                    .toISOString()
+                    .slice(0, 10) +
+                  "."}
             </p>
           )}
           <h3>Surface loss over time (%)</h3>
@@ -436,10 +539,11 @@ export function Results({ item, edit, save }: Props) {
       )}
       {tab === 2 && (
         <>
-          <h3>25-year cash flow</h3>
+          <h3>25-year cash flow · {f.name}</h3>
           <p>
             Adjust production by ±10% while holding system size and cleaning
-            fixed.
+            fixed. The headline stays on expected production. Daytime self-use
+            remains {d.self_use}%.
           </p>
           <div className="options">
             {r.scenarios.map((s, i) => (
@@ -476,7 +580,7 @@ export function Results({ item, edit, save }: Props) {
           </div>
           <div className="columns">
             <div>
-              <h3>First year</h3>
+              <h3>First year · {f.name}</h3>
               <Facts
                 values={[
                   ["Installation before subsidy", money(d.cost * r.kw)],
@@ -491,7 +595,7 @@ export function Results({ item, edit, save }: Props) {
               />
             </div>
             <div>
-              <h3>Investment returns</h3>
+              <h3>Investment returns · {f.name}</h3>
               <Facts
                 values={[
                   ["Net present value", money(f.npv)],
@@ -536,7 +640,8 @@ export function Results({ item, edit, save }: Props) {
       )}
       {tab === 3 && (
         <>
-          <h3>System size comparison</h3>
+          <NearbySizes r={r} />
+          <h3>All sizes · expected production</h3>
           <p>
             One 500 W panel per 3 m² including clearance. Maximum 100 kWp. Each
             size uses its best eligible cleaning plan. Edit your inputs to try a
@@ -547,6 +652,8 @@ export function Results({ item, edit, save }: Props) {
               <thead>
                 <tr>
                   <th>Size</th>
+                  <th>Investment</th>
+                  <th>Payback</th>
                   <th>Area</th>
                   <th>Year one</th>
                   <th>Cleaning</th>
@@ -558,6 +665,10 @@ export function Results({ item, edit, save }: Props) {
                 {r.alternatives.map((x) => (
                   <tr key={x.kw} className={x.kw === r.kw ? "chosen" : ""}>
                     <td>{x.kw} kWp</td>
+                    <td>
+                      {x.investment === undefined ? "—" : money(x.investment)}
+                    </td>
+                    <td>{fmt(x.payback ?? null, " yr")}</td>
                     <td>{x.kw * 6} m²</td>
                     <td>{fmt(x.kwh, " kWh")}</td>
                     <td>{x.method}</td>
@@ -570,6 +681,10 @@ export function Results({ item, edit, save }: Props) {
           </div>
         </>
       )}
+      <div hidden={tab !== 4}>
+        <Quotes item={item} />
+      </div>
+      {tab !== 4 && <BeforeDecision item={item} />}
     </section>
   );
 }

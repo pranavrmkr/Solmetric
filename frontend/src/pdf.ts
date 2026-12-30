@@ -1,8 +1,11 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
-import { fmt, months, type Saved } from "./data";
+import { fmt, months, publicLocation, type Saved } from "./data";
 
-export function download({ site, report: r, date, data: d, example }: Saved) {
+export function download(
+  { site, report: r, date, data: d, example }: Saved,
+  precise = false,
+) {
   const doc = new jsPDF();
   const f = r.financial,
     c = r.climate;
@@ -39,12 +42,11 @@ export function download({ site, report: r, date, data: d, example }: Saved) {
     (example ? "Sample solar report" : "Rooftop assessment") + "   /   " + date,
   );
   note(
-    site.name.replace(/[^ -~]/g, "").slice(0, 70) +
-      "   |   " +
-      site.lat.toFixed(5) +
-      " N, " +
-      site.lon.toFixed(5) +
-      " E",
+    publicLocation(site) +
+      (precise
+        ? "   |   " + site.lat.toFixed(5) + " N, " + site.lon.toFixed(5) + " E"
+        : "") +
+      (site.confirmed ? "   |   Roof checked" : "   |   Approximate location"),
     42,
   );
   doc
@@ -73,7 +75,7 @@ export function download({ site, report: r, date, data: d, example }: Saved) {
   );
   grid(
     74,
-    ["Investment", "Year 1 net", "Simple payback", "25-year NPV"],
+    ["Expected investment", "Year 1 net", "Simple payback", "25-year NPV"],
     [[inr(f.investment), inr(f.net), fmt(f.payback, " years"), inr(f.npv)]],
   );
   grid(
@@ -99,7 +101,10 @@ export function download({ site, report: r, date, data: d, example }: Saved) {
       ". " +
       (d.slabs
         ? "TN July 2024 domestic slabs."
-        : "Assumed energy price INR " + d.tariff + "/kWh.") +
+        : (d.ui?.importEdited ? "Entered" : "Assumed") +
+          " price INR " +
+          d.tariff +
+          "/kWh.") +
       " Export INR " +
       d.export +
       "/kWh. Assumed subsidy " +
@@ -119,9 +124,7 @@ export function download({ site, report: r, date, data: d, example }: Saved) {
   doc.addPage();
   heading("Maintenance and assumptions");
   note(
-    "Weather grid " +
-      r.grid.grid.join(", ") +
-      ". Daily sunlight " +
+    "Daily sunlight " +
       fmt(c.ghi, " kWh/m²") +
       ", mean temperature " +
       fmt(c.temp, " C") +
@@ -139,7 +142,13 @@ export function download({ site, report: r, date, data: d, example }: Saved) {
     note(
       "Selected strategy: " +
         chosen.name +
-        (chosen.interval ? " at " + chosen.interval + " days when due" : "") +
+        (chosen.interval
+          ? " at " +
+            chosen.interval +
+            (chosen.name === "Weather-based wash"
+              ? " dry days if rain is not due"
+              : " days when due")
+          : "") +
         ". Annual residual loss " +
         fmt(r.loss, " kWh") +
         " worth " +
@@ -229,5 +238,97 @@ export function download({ site, report: r, date, data: d, example }: Saved) {
     "pvlib PVWatts with Faiman temperature, HSU surface deposition and 25-year discounted cash flows. Water and maintenance costs are assumptions. Data via Open-Meteo (CC BY 4.0). A dash indicates no applicable result.",
     266,
   );
+  const test = r.sensitivity;
+  if (test) {
+    doc.addPage();
+    heading("Before you decide");
+    const best = r.cleaning.find((x) => x.chosen);
+    const outcome = (kw: number, npv: number) =>
+      npv > 0 ? kw + " kWp" : "No positive NPV";
+    note(
+      "Daytime use at " +
+        r.kw +
+        " kWp. Each case reselects cleaning. Monthly totals cannot establish when electricity is used.",
+      42,
+    );
+    grid(
+      55,
+      [
+        "Solar self-use",
+        "Demand met",
+        "Year 1 net",
+        "25-year NPV",
+        "Across all sizes",
+      ],
+      [
+        [
+          d.self_use + "% base",
+          fmt((100 * f.selfUsed) / (12 * r.usage), "%"),
+          inr(f.net),
+          inr(f.npv),
+          outcome(r.kw, f.npv),
+        ],
+        [
+          test.percent + "% test",
+          fmt((100 * test.selfUsed) / (12 * r.usage), "%"),
+          inr(test.net),
+          inr(test.npv),
+          outcome(test.bestKw, test.bestNpv),
+        ],
+      ],
+    );
+    note(
+      (f.npv > 0 !== test.bestNpv > 0 ? "Decision reverses. " : "") +
+        "Check daytime demand and export terms. NPV discounts future cash flows and deducts initial equity. Simple payback ignores discounting.",
+      94,
+    );
+    grid(
+      110,
+      ["Size", "Investment", "Year 1 net", "Payback", "25-year NPV"],
+      r.alternatives
+        .filter((x) => Math.abs(x.kw - r.kw) <= 0.5)
+        .map((x) => [
+          x.kw + " kWp",
+          inr(x.investment!),
+          inr(x.net),
+          fmt(x.payback ?? null, " years"),
+          inr(x.npv),
+        ]),
+    );
+    grid(
+      157,
+      ["Expected year one", "Amount"],
+      [
+        ["Energy before / after", inr(f.charges!) + " / " + inr(f.remaining!)],
+        ["Fixed charges and taxes", "Unknown / excluded"],
+        ["Export credit", inr(f.exportCredit!)],
+        [
+          "Upkeep / cleaning",
+          inr(d.upkeep * r.kw) +
+            " / " +
+            (best ? inr(best.operating + best.service) : "Excluded"),
+        ],
+        ["Loan payments", inr(f.loanPayment!)],
+        ["Net after expenses", inr(f.net)],
+      ],
+    );
+    note(
+      (d.ui?.confirmed
+        ? "User checked billing terms. "
+        : "Billing terms unconfirmed. ") +
+        "Export credit " +
+        (d.ui?.exportEdited ? "entered" : "assumed") +
+        ". " +
+        (r.withoutSubsidy
+          ? "Without support at the same size, investment is " +
+            inr(r.withoutSubsidy.investment) +
+            " and NPV is " +
+            inr(r.withoutSubsidy.npv) +
+            ". "
+          : "") +
+        "Check subsidy eligibility, roof layout and written quotes before deciding.",
+      239,
+    );
+  }
   doc.save("SolarIQ-assessment.pdf");
 }

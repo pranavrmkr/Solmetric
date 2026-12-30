@@ -12,7 +12,10 @@ export const otherCities = [
   lat: +lat,
   lon: +lon,
 }));
-export type Place = (typeof otherCities)[number];
+export type Place = (typeof otherCities)[number] & {
+  locality?: string;
+  confirmed?: boolean;
+};
 export const chennai = districtSite("Chennai")!;
 export const cities = [...districts.map((d) => d.site), ...otherCities];
 export const defaults = {
@@ -50,7 +53,22 @@ export const defaults = {
   approved: false,
   carbon: 0.7,
 };
-export type Options = typeof defaults;
+export type Draft = {
+  months?: number;
+  inactive?: number;
+  inactiveEdited?: boolean;
+  sqft?: boolean;
+  unsure?: boolean;
+  importEdited?: boolean;
+  exportEdited?: boolean;
+  confirmed?: boolean;
+  source?: string;
+  effective?: string;
+  usageEdited?: boolean;
+  homeHours?: string;
+  appliances?: string;
+};
+export type Options = typeof defaults & { ui?: Draft };
 export type FormProps = {
   data: Options;
   set: (changes: Partial<Options>) => void;
@@ -64,6 +82,10 @@ export const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
   " ",
 );
 export interface Financial {
+  charges?: number;
+  remaining?: number;
+  exportCredit?: number;
+  loanPayment?: number;
   investment: number;
   equity: number;
   net: number;
@@ -81,12 +103,26 @@ export interface Financial {
   selfUsed: number;
 }
 export interface Report {
+  withoutSubsidy?: Financial | null;
+  sensitivity?: {
+    percent: number;
+    bestKw: number;
+    bestNpv: number;
+    npv: number;
+    net: number;
+    kwh: number;
+    selfUsed: number;
+    method: string | null;
+  };
   kw: number;
   financial: Financial;
   grid: { grid: number[]; interpolated: number };
   forecast: { day: string; mm: number }[] | null;
   monthly: number[];
   alternatives: {
+    investment?: number;
+    equity?: number;
+    payback?: number | null;
     kw: number;
     npv: number;
     net: number;
@@ -171,11 +207,41 @@ export async function api<T>(
     );
   return result;
 }
-export const payload = (s: Place, d: Options) => ({
+export const payload = (s: Place, { ui, ...d }: Options) => ({
   ...d,
+  usage: d.usage / (ui?.months ?? 1),
   lat: s.lat,
   lon: s.lon,
 });
+
+export function publicLocation(s: Place) {
+  const known = cities.find((p) => p.name === s.name);
+  const local =
+    s.locality ||
+    known?.name ||
+    (s.name === "Kanyakumari, Tamil Nadu" ? s.name : "");
+  return local && /^[a-z ,.'()-]{2,65}$/i.test(local)
+    ? local
+    : "Location withheld";
+}
+
+export function rateLabels(d: Options) {
+  const ui = d.ui;
+  const source = [
+    "Entered" + (ui?.source ? " · " + ui.source : ""),
+    ui?.effective || "date unknown",
+  ].join(" · ");
+  return [
+    d.slabs
+      ? "TNPDCL domestic slabs · July 2024 historical reference"
+      : fmt(d.tariff, " ₹/kWh", 3) +
+        " · " +
+        (ui?.importEdited ? source : "Illustrative import rate"),
+    fmt(d.export, " ₹/kWh", 3) +
+      " · " +
+      (ui?.exportEdited ? source : "Assumed export credit"),
+  ];
+}
 
 export async function searchPlaces(text: string): Promise<Place[]> {
   const q = text.trim();
