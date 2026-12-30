@@ -1,0 +1,333 @@
+import { useState, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Check,
+  CircleHelp,
+  FileText,
+  BookOpen,
+  X,
+  Trash2,
+  ShieldCheck,
+  Plus,
+  Menu,
+} from "lucide-react";
+import "@fontsource-variable/dm-sans";
+import {
+  api,
+  cities,
+  defaults,
+  payload,
+  polygonArea,
+  type Report,
+  type Saved,
+  type Place,
+  type Options,
+} from "./data";
+import { Location } from "./Location";
+import { Inputs } from "./Inputs";
+import { Results } from "./Results";
+import "./style.css";
+
+const steps = ["Location", "Property", "Electricity", "Results"];
+function load(): Saved[] {
+  try {
+    return JSON.parse(localStorage.getItem("solarIQ:reports") || "[]");
+  } catch {
+    return [];
+  }
+}
+function App() {
+  const [site, choose] = useState(cities[0]),
+    [data, update] = useState(defaults),
+    [outline, plot] = useState<number[][]>([]);
+  const [step, go] = useState(0),
+    [busy, wait] = useState(false),
+    [error, fail] = useState(""),
+    [result, show] = useState<Saved>();
+  const [tab, setTab] = useState(""),
+    [reports, store] = useState(load),
+    [menu, open] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  function modal(name: string) {
+    open(false);
+    setTab(name);
+    dialog.current?.showModal();
+  }
+  function move(s: number) {
+    go(s);
+    fail("");
+    window.scrollTo(0, 0);
+  }
+  function set(changes: Partial<Options>) {
+    update((old) => ({ ...old, ...changes }));
+  }
+  function select(p: Place) {
+    choose(p);
+    if (cities.includes(p))
+      set({
+        provider: p.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
+        slabs: false,
+      });
+  }
+  function measure(path: number[][]) {
+    plot(path);
+    if (path.length) set({ area: +polygonArea(path).toFixed(1) });
+    else if (outline.length) set({ area: defaults.area });
+  }
+  async function calculate() {
+    wait(true);
+    fail("");
+    try {
+      const report = await api<Report>("assess", payload(site, data));
+      show({
+        report,
+        data,
+        site,
+        date: new Date().toLocaleDateString("en-IN"),
+      });
+      move(3);
+    } catch (e) {
+      fail(
+        e instanceof Error
+          ? e.message
+          : "Could not calculate. Please try again.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  function persist(items: Saved[]) {
+    try {
+      localStorage.setItem("solarIQ:reports", JSON.stringify(items));
+      store(items);
+    } catch {
+      alert("Unable to save. Allow local storage or delete an older report.");
+    }
+  }
+  function reset() {
+    open(false);
+    choose(cities[0]);
+    update(defaults);
+    plot([]);
+    show(undefined);
+    move(0);
+  }
+  return (
+    <>
+      <a className="skip" href="#workspace">
+        Skip to assessment
+      </a>
+      <header>
+        <div className="wrap bar">
+          <button className="brand" onClick={() => move(0)} disabled={busy}>
+            <img src="/sun.svg" alt="" />
+            Solar<span>IQ</span>
+          </button>
+          <nav className={menu ? "visible" : ""}>
+            <button
+              className="current"
+              disabled={busy}
+              onClick={() => {
+                open(false);
+                if (step === 3) reset();
+                else move(0);
+              }}
+            >
+              {step === 3 && <Plus />}
+              {step === 3 ? "New assessment" : "Assessment"}
+            </button>
+            <button disabled={busy} onClick={() => modal("Saved reports")}>
+              <FileText />
+              Saved reports
+            </button>
+            <button onClick={() => modal("Methodology")}>
+              <BookOpen />
+              Methodology
+            </button>
+          </nav>
+          <button className="help" onClick={() => modal("Help")}>
+            <CircleHelp />
+            Help
+          </button>
+          <button
+            className="menu"
+            aria-expanded={menu}
+            aria-label="Menu"
+            onClick={() => open(!menu)}
+          >
+            {menu ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+      <main id="workspace">
+        <div className={"hero " + (step === 3 ? "compact" : "")} data-enter>
+          <div className="wrap">
+            <h1>
+              {step === 3 ? "Your solar report" : "Rooftop solar assessment"}
+            </h1>
+            <p>
+              {step === 3
+                ? site.name
+                : "Estimate solar potential, savings and maintenance for your roof."}
+            </p>
+          </div>
+        </div>
+        <div className="wrap">
+          <div className="steps">
+            {steps.map((label, i) => (
+              <button
+                key={label}
+                className={i <= step ? "reached" : ""}
+                disabled={i >= step || busy}
+                aria-current={i === step ? "step" : undefined}
+                onClick={() => move(i)}
+              >
+                <span>{step > i ? <Check /> : i + 1}</span>
+                {label}
+              </button>
+            ))}
+          </div>
+          {step === 0 ? (
+            <Location
+              site={site}
+              choose={select}
+              outline={outline}
+              measure={measure}
+              next={() => move(1)}
+            />
+          ) : step === 3 && result ? (
+            <Results
+              key={JSON.stringify(result.site)}
+              item={result}
+              edit={() => move(2)}
+              save={() => {
+                persist([result, ...reports.filter((x) => x !== result)]);
+                modal("Saved reports");
+              }}
+            />
+          ) : (
+            <Inputs
+              step={step}
+              data={data}
+              set={set}
+              measured={+polygonArea(outline).toFixed(1)}
+              back={() => move(step - 1)}
+              next={() => (step === 1 ? move(2) : calculate())}
+              busy={busy}
+              error={error}
+            />
+          )}
+        </div>
+      </main>
+      <footer className="wrap">
+        <span>
+          <ShieldCheck />
+          Independent estimates for India
+        </span>
+        <button onClick={() => modal("Methodology")}>
+          Data sources & assumptions
+        </button>
+      </footer>
+      <dialog ref={dialog} aria-labelledby="modal-title">
+        <div className="row">
+          <h2 id="modal-title">{tab}</h2>
+          <button title="Close" onClick={() => dialog.current?.close()}>
+            <X />
+          </button>
+        </div>
+        {tab === "Saved reports" ? (
+          <>
+            <p>
+              Saved only in this browser, including your location and inputs.
+            </p>
+            {!reports.length && (
+              <p>No reports yet. Run an assessment and choose Save report.</p>
+            )}
+            {reports.map((item, i) => (
+              <div className="row saved" key={i}>
+                <button
+                  onClick={() => {
+                    update(item.data);
+                    choose(item.site);
+                    show(item);
+                    plot([]);
+                    move(3);
+                    dialog.current?.close();
+                  }}
+                >
+                  {item.site.name} · {item.report.kw} kWp · {item.date}
+                </button>
+                <button
+                  title="Delete report"
+                  onClick={() => persist(reports.filter((r) => r !== item))}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            ))}
+          </>
+        ) : tab === "Help" ? (
+          <>
+            <h3>How do I measure my roof?</h3>
+            <p>
+              Search a street, city, PIN or latitude and longitude in India. Use
+              the map controls to zoom in. Choose Draw rooftop and tap each
+              corner in order, then confirm the area. You can also enter square
+              metres under Property.
+            </p>
+            <h3>What should I have ready?</h3>
+            <p>
+              A recent electricity bill, an estimate of usable roof space and
+              your installer’s quote. Check subsidy eligibility and export terms
+              with your provider.
+            </p>
+            <h3>Who sees the location?</h3>
+            <p>
+              Search terms go to OpenStreetMap Nominatim. Avoid private details.
+              Map providers receive tile requests. The server sends rounded
+              coordinates for weather analysis. Saved reports stay on this
+              device.
+            </p>
+          </>
+        ) : (
+          <>
+            <h3>Sunlight and generation</h3>
+            <p>
+              We use hourly 2023–2025 ERA5 weather from{" "}
+              <a href="https://open-meteo.com/">Open-Meteo</a> and pvlib. Faiman
+              cell temperature, PVWatts conversion, 8% balance-of-system losses,
+              inverter efficiency and your shading estimate turn sunlight into
+              electricity. Each 500 W panel needs an assumed 3 m² with spacing.
+            </p>
+            <h3>Cleaning and water</h3>
+            <p>
+              CAMS air quality and rainfall inform the HSU soiling model.
+              Gridded estimates cannot capture every construction site, tree or
+              nearby road. Confirm cleaning practices with the manufacturer.
+            </p>
+            <h3>Investment</h3>
+            <p>
+              We compare 25-year discounted cash flows within your roof and
+              budget limits. Enter your actual rates. The optional{" "}
+              <a href="https://www.tnpdcl.org/static/tnpdcl/assets/files/tariff/2024/onepagestatment15072024.pdf">
+                July 2024 Tamil Nadu slabs
+              </a>{" "}
+              are historical. Check{" "}
+              <a href="https://www.pmsuryaghar.gov.in/">PM Surya Ghar</a>{" "}
+              eligibility before relying on an incentive. All estimates need a
+              site survey.
+            </p>
+            <p>
+              Search ©{" "}
+              <a href="https://www.openstreetmap.org/copyright">
+                OpenStreetMap contributors
+              </a>
+              . Weather and CAMS data via Open-Meteo, CC BY 4.0.
+            </p>
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

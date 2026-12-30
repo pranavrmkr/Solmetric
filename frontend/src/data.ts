@@ -1,0 +1,146 @@
+export const cities = [
+  ["Chennai", 13.0827, 80.2707, "Tamil Nadu"],
+  ["Coimbatore", 11.0168, 76.9558, "Tamil Nadu"],
+  ["Bengaluru", 12.9716, 77.5946, "Karnataka"],
+  ["Mumbai", 19.076, 72.8777, "Maharashtra"],
+  ["Delhi", 28.6139, 77.209, "Delhi"],
+  ["Jaipur", 26.9124, 75.7873, "Rajasthan"],
+  ["Kochi", 9.9312, 76.2673, "Kerala"],
+  ["Ahmedabad", 23.0225, 72.5714, "Gujarat"],
+].map(([city, lat, lon, state]) => ({
+  name: city + ", " + state,
+  lat: +lat,
+  lon: +lon,
+}));
+export type Place = (typeof cities)[number];
+export const defaults = {
+  area: 50,
+  usage: 400,
+  property: "Residential",
+  provider: "TNPDCL",
+  mode: "kwh",
+  slabs: false,
+  subsidy: false,
+  budget: 0,
+  tariff: 8,
+  export: 0,
+  self_use: 70,
+  cost: 60000,
+  upkeep: 600,
+  inverter: 8000,
+  growth: 3,
+  discount: 8,
+  degradation: 0.5,
+  loan: 0,
+  interest: 9,
+  term: 5,
+  tilt: 15,
+  azimuth: 180,
+  shade: 5,
+  water: "Available",
+  hardness: "Unknown",
+  water_cost: 100,
+  cleaning: 200,
+  rain_threshold: 5,
+  sprinkler: 12000,
+  construction: false,
+  traffic: false,
+  approved: false,
+  carbon: 0.7,
+};
+export type Options = typeof defaults;
+export type FormProps = {
+  data: Options;
+  set: (changes: Partial<Options>) => void;
+};
+export const money = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
+export const fmt = (n: number | null, suffix = "", places = 1) =>
+  n === null
+    ? "—"
+    : n.toLocaleString("en-IN", { maximumFractionDigits: places }) + suffix;
+export const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
+  " ",
+);
+export interface Financial {
+  investment: number;
+  equity: number;
+  net: number;
+  billSavings: number;
+  payback: number | null;
+  discounted: number | null;
+  roi: number;
+  irr: number | null;
+  lcoe: number;
+  npv: number;
+  lifetime: number;
+  cumulative: number[];
+  annual: number[];
+  kwh: number;
+  selfUsed: number;
+}
+export interface Report {
+  kw: number;
+  financial: Financial;
+  grid: { grid: number[]; interpolated: number };
+  forecast: { day: string; mm: number }[] | null;
+  monthly: number[];
+  alternatives: { kw: number; npv: number }[];
+  climate: {
+    ghi: number;
+    poa: number;
+    thermal: number;
+    shade: number;
+    sun: number[];
+    temp: number;
+    rain: number;
+    humidity: number;
+    cloud: number;
+    wind: number;
+    years: number[];
+  };
+}
+export type Saved = {
+  site: Place;
+  data: Options;
+  report: Report;
+  date: string;
+};
+export async function api<T>(url: string, body?: unknown): Promise<T> {
+  const response = await fetch("/api/" + url, {
+    method: body ? "POST" : "GET",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(65000),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok)
+    throw Error(
+      typeof result?.detail === "string"
+        ? result.detail
+        : response.status === 422
+          ? "Check your values and try again."
+          : "Cannot reach the analysis service. Please retry.",
+    );
+  return result;
+}
+export const payload = (s: Place, d: Options) => ({
+  ...d,
+  lat: s.lat,
+  lon: s.lon,
+});
+export function polygonArea(points: number[][]) {
+  if (points.length < 3) return 0;
+  const [lat, lon] = points[0],
+    scale = (6371008.8 * Math.PI) / 180;
+  return (
+    (Math.abs(
+      points.reduce((a, [y, x], i) => {
+        const [yy, xx] = points[(i + 1) % points.length];
+        return a + (x - lon) * (yy - lat) - (xx - lon) * (y - lat);
+      }, 0),
+    ) *
+      scale ** 2 *
+      Math.cos((lat * Math.PI) / 180)) /
+    2
+  );
+}
