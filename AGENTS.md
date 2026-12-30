@@ -20,4 +20,6 @@ No test framework or coverage threshold has been set. Name tests after observabl
 
 ## Commits and Pull Requests
 
-Use short, imperative commit subjects such as `Add input validation`. Keep each commit focused on one change. In pull requests, explain the motivation, link related issues, and list the checks you ran and their results. Include screenshots for visible changes.
+Keep commit messages short and simple. Use lowercase words without punctuation, as in `add input validation`. Commit changes normally with `git commit -m "add input validation"`. Keep each commit focused on one change.
+
+In pull requests, explain the motivation, link related issues, and list the checks you ran and their results. Include screenshots for visible changes.
