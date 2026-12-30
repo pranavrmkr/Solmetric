@@ -36,7 +36,9 @@ def demand(p):
 def subsidy(p, kw):
     if not p.subsidy:
         return kw * 0
-    return np.minimum(kw, 2) * 30000 + np.clip(kw - 2, 0, 1) * 18000
+    return np.minimum(
+        kw * p.cost, np.minimum(kw, 2) * 30000 + np.clip(kw - 2, 0, 1) * 18000
+    )
 
 
 def flows(p, kw, kwh, setup, annual, factor=1.0):
@@ -100,7 +102,7 @@ def metrics(f):
         net=float(cash[0]),
         payback=payback(capital, cash),
         discounted=payback(capital, cash * discount),
-        roi=series.sum() / capital * 100,
+        roi=series.sum() / capital * 100 if capital else None,
         irr=irr,
         lcoe=(float(f["capex"]) + np.sum(f["expense"] * discount))
         / np.sum(f["production"] * discount),
