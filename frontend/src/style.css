@@ -60,7 +60,7 @@ footer svg {
   flex-shrink: 0;
 }
 :focus-visible {
-  outline: 3px solid #db9225;
+  outline: 3px solid #995302;
   outline-offset: 3px;
 }
 a,
@@ -78,7 +78,7 @@ a,
   padding: 12px;
 }
 .wrap {
-  width: min(1160px, 89%);
+  width: min(1208px, 89%);
   margin: auto;
 }
 header {
@@ -187,7 +187,9 @@ h3 {
 h1 {
   font-size: clamp(32px, 3.2vw, 46px);
 }
-p {
+p,
+.searchLabel {
+  font-weight: 400;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.55;
@@ -830,7 +832,8 @@ dialog .row button:last-child {
   .locForm {
     display: contents;
   }
-  .locForm p {
+  .locForm p,
+  .searchLabel {
     margin: -8px 0 0;
     font-size: 14px;
   }

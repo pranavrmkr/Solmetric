@@ -223,7 +223,9 @@ export function Location({ site, choose, next, outline, measure }: Props) {
     <section className="surface location" data-enter>
       <div className="locForm">
         <h2>Locate your rooftop</h2>
-        <p>Search for your address or place a pin on the map.</p>
+        <label className="searchLabel" htmlFor="address">
+          Search for your address or place a pin on the map.
+        </label>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -233,6 +235,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
         >
           <Search size={19} />
           <input
+            id="address"
             aria-label="Address or PIN code"
             value={query}
             placeholder="Address, city or PIN code"
@@ -296,12 +299,17 @@ export function Location({ site, choose, next, outline, measure }: Props) {
         <div ref={holder} className="tiles" aria-label="Rooftop map" />
         <div className="switcher">
           <button
+            aria-pressed={!sat}
             className={!sat ? "active" : ""}
             onClick={() => setSat(false)}
           >
             Map
           </button>
-          <button className={sat ? "active" : ""} onClick={() => setSat(true)}>
+          <button
+            aria-pressed={sat}
+            className={sat ? "active" : ""}
+            onClick={() => setSat(true)}
+          >
             Satellite
           </button>
         </div>
