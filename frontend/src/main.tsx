@@ -122,7 +122,7 @@ function App() {
       <header>
         <div className="wrap bar">
           <button className="brand" onClick={() => move(0)} disabled={busy}>
-            <img src="/sun.svg" alt="" />
+            <img src="/sun.svg" width="48" height="44" alt="" />
             Solar<span>IQ</span>
           </button>
           <nav className={menu ? "visible" : ""}>

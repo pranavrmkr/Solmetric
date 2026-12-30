@@ -91,7 +91,12 @@ export function Location({ site, choose, next, outline, measure }: Props) {
           ? "Imagery © Esri, Maxar, Earthstar Geographics"
           : '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       },
-    ).addTo(m);
+    );
+    layer.on("tileloadstart", ({ tile }) => {
+      const size = layer.getTileSize();
+      tile.setAttribute("width", String(size.x));
+      tile.setAttribute("height", String(size.y));
+    });
     let loaded = 0;
     layer.on("tileload", () => {
       loaded++;
@@ -100,6 +105,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
     layer.on("tileerror", () => {
       if (!loaded) unavailable(true);
     });
+    layer.addTo(m);
     return () => {
       layer.remove();
     };

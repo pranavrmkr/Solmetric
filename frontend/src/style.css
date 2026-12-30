@@ -116,6 +116,7 @@ footer span,
   color: var(--green);
 }
 .brand img {
+  height: auto;
   width: 43px;
   margin-right: 9px;
 }
@@ -162,7 +163,7 @@ nav .current {
   position: absolute;
   inset: 0 0 0 auto;
   width: max(54%, 630px);
-  background: url(/rooftops.png) right center / 100% 100% no-repeat;
+  background: url(/rooftops.webp) right center / 100% 100% no-repeat;
   mask-image: linear-gradient(90deg, transparent, #000 24%);
   z-index: -1;
 }
