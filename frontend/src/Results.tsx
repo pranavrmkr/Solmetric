@@ -17,6 +17,7 @@ import {
   Legend,
 } from "recharts";
 import "./report.css";
+import { SiteCheck } from "./SiteCheck";
 
 type Props = { item: Saved; edit: () => void; save: () => void };
 type Comparison = {
@@ -285,6 +286,7 @@ export function Results({ item, edit, save }: Props) {
               {waiting ? "Checking sources…" : "Compare NASA POWER and PVGIS"}
             </button>
           )}
+          <SiteCheck site={site} />
         </>
       )}
       {tab === 1 && a && best && (

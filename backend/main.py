@@ -1,11 +1,12 @@
 import httpx
 import psycopg
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.gzip import GZipMiddleware
 
 from . import environment as env
+from . import geography
 from .recommend import assess
-from .schema import Inputs
+from .schema import Inputs, Site
 
 app = FastAPI(title="SolarIQ", version="1.0")
 app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -14,6 +15,17 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/geography")
+def providers():
+    return geography.available()
+
+
+@app.post("/api/geography")
+def inspect_site(p: Site, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return geography.context(p)
 
 
 @app.get("/api/search")
