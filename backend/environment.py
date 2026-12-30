@@ -21,6 +21,24 @@ _lock = threading.Lock()
 _last = 0.0
 
 
+def search_match(item):
+    address = item.get("address", {})
+    area = address.get("suburb") or address.get("neighbourhood")
+    city = (
+        address.get("city")
+        or address.get("town")
+        or address.get("village")
+        or address.get("state_district")
+    )
+    locality = ", ".join(dict.fromkeys(part for part in [area, city] if part))
+    return dict(
+        lat=float(item["lat"]),
+        lon=float(item["lon"]),
+        name=item["display_name"],
+        locality=locality,
+    )
+
+
 def search(query):
     local = [] if query.isdigit() else places.lookup(query)
     # Keep India-wide ranking for ambiguous searches without a state.
@@ -40,6 +58,7 @@ def search(query):
                     params={
                         "q": query,
                         "format": "jsonv2",
+                        "addressdetails": 1,
                         "countrycodes": "in",
                         "limit": 5,
                         "accept-language": "en",
@@ -50,13 +69,15 @@ def search(query):
                 .raise_for_status()
                 .json()
             )
-            return [
-                dict(lat=float(i["lat"]), lon=float(i["lon"]), name=i["display_name"])
-                for i in res
-            ]
+            return [search_match(i) for i in res]
 
     try:
-        return cached("search", {"query": query.lower()}, 86400 * 14, fetch) or local
+        return (
+            cached(
+                "search", {"query": query.lower(), "locality": True}, 86400 * 14, fetch
+            )
+            or local
+        )
     except (httpx.HTTPError, ValueError, KeyError):
         if local:
             return local

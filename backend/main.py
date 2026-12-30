@@ -6,7 +6,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from . import environment as env
 from . import geography
 from .recommend import assess
-from .schema import Inputs, Site
+from .schema import Comparison, Inputs, Site
 
 app = FastAPI(title="SolarIQ", version="1.0")
 app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -36,19 +36,47 @@ def search(q: str = Query(min_length=2, max_length=180)):
         raise HTTPException(503, "Search is unavailable. Choose a city or pin the map.")
 
 
-@app.post("/api/assess")
-def calculate(p: Inputs):
+def weather(p):
     try:
-        data = env.collect(p)
+        return env.collect(p)
     except (httpx.HTTPError, ValueError, TypeError, KeyError, psycopg.Error):
         raise HTTPException(
             503,
             "Complete weather history is unavailable. Check the connection and retry.",
         )
+
+
+@app.post("/api/assess")
+def calculate(p: Inputs):
     try:
-        return assess(p, *data)
+        return assess(p, *weather(p))
     except ValueError as e:
         raise HTTPException(422, str(e))
+
+
+@app.post("/api/quotes")
+def compare_quotes(request: Comparison):
+    profile = request.profile
+    weather_data = weather(profile)
+    results = []
+    for q in request.quotes:
+        try:
+            # Price each offer even when it exceeds the household's budget.
+            p = Inputs.model_validate(
+                {
+                    **profile.model_dump(),
+                    "budget": 0,
+                    "cost": q.total / q.kw,
+                    "upkeep": q.maintenance / q.kw,
+                }
+            )
+            results.append(assess(p, *weather_data, quoted_kw=q.kw))
+        except ValueError:
+            raise HTTPException(
+                422,
+                "Check quoted size against usable area, price (₹1,000–5,00,000/kWp) and upkeep (up to ₹10,000/kWp).",
+            )
+    return results
 
 
 @app.post("/api/compare")

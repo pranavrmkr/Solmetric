@@ -7,6 +7,7 @@ Run FastAPI from the repository root. The [OpenAPI schema](http://127.0.0.1:8000
 | GET /api/health | Process readiness only |
 | GET /api/search?q=600001 | Indian location matches with name, lat and lon. Submit explicitly, never autocomplete |
 | POST /api/assess | Solar, cleaning and financial report from the request below |
+| POST /api/quotes | Two fixed-size proposals for one household, with cleaning, financing, support, payback and NPV |
 | POST /api/compare | Same input. Independent NASA POWER and PVGIS comparisons, each nullable during outages |
 | GET /api/geography | Flags for configured Google providers |
 | POST /api/geography | Exact lat and lon only. Returns available site context with no-store. Absent means disabled, null means unavailable |
@@ -24,6 +25,12 @@ curl -X POST http://127.0.0.1:8000/api/assess -H 'Content-Type: application/json
 `area` is usable m². `usage` is monthly kWh, or INR per month with `mode` set to `bill`. The geographical bounds are a coarse India bounding box. Confirm the site on the map. A zero budget means uncapped. The client and server use the same field names. Percentages use 0–100 units. A loan of 50 means half the net investment.
 
 ## Output
+
+- The UI sends monthly `usage` after dividing by the selected number of months. Inactive values, rate-source text and meter intervals never enter the model. Search matches may include a separate `locality` for sharing.
+- `sensitivity` uses a second self-use assumption at the selected size. `bestKw` and `bestNpv` describe the best option across all sizes under that assumption. `withoutSubsidy` holds the same size and cleaning plan fixed when support is enabled.
+- Each scenario includes first-year energy charges before solar, remaining energy charges, export credit and loan payment. Each alternative includes investment, equity and simple payback.
+
+For `/api/quotes`, send an object with `profile` equal to the assessment body and `quotes` containing exactly two objects such as `{"kw":4,"total":240000,"maintenance":2400}`. Total is the written price including tax before support. Annual maintenance excludes cleaning. Both offers must fit the roof. Offers over budget remain visible. Prices and upkeep use the standard per-kWp bounds. Results preserve input order.
 
 - `kw` is DC kWp. `monthly` lists year-one AC kWh from January through December. `climate.sun` lists horizontal peak sun hours. `grid` and `air` describe the returned centres and interpolated hours.
 - `financial` holds the expected case. `annual` and `cumulative` start at year zero with negative equity. `scenarios` contains sensitivity projections. `alternatives` lists the best eligible maintenance method for each capacity.

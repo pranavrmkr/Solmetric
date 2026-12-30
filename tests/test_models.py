@@ -72,6 +72,40 @@ def test_financing_and_zero_export():
     assert finance.metrics(f)["payback"] is None
 
 
+def test_self_use_cases_match_independent_runs_and_cash_flows():
+    w, pm = sample()
+    profile = inputs(subsidy=True, loan=40, export=2)
+    result = assess(profile, w, {}, pm, None)
+    test = result["sensitivity"]
+    rerun = assess(
+        profile.model_copy(update={"self_use": test["percent"]}), w, {}, pm, None
+    )
+    assert test["bestKw"] == rerun["kw"]
+    assert test["bestNpv"] == pytest.approx(rerun["financial"]["npv"])
+    same = next(x for x in rerun["alternatives"] if x["kw"] == result["kw"])
+    for key in ["kwh", "net", "npv"]:
+        assert test[key] == pytest.approx(same[key])
+    f = result["financial"]
+    assert f["charges"] - f["remaining"] + f["exportCredit"] == pytest.approx(
+        f["billSavings"]
+    )
+    best = next(x for x in result["cleaning"] if x["chosen"])
+    assert f["net"] == pytest.approx(
+        f["billSavings"]
+        - f["loanPayment"]
+        - profile.upkeep * result["kw"]
+        - best["service"]
+        - best["operating"]
+    )
+    assert result["withoutSubsidy"]["investment"] == pytest.approx(
+        f["investment"] + result["subsidy"]
+    )
+    for row in result["alternatives"]:
+        quote = assess(profile, w, {}, pm, None, quoted_kw=float(row["kw"]))
+        for key in ["investment", "equity", "payback", "net", "npv"]:
+            assert quote[key] == pytest.approx(row[key])
+
+
 def test_cache_reuses_only_matching_requests(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "")
     monkeypatch.setenv("SOLAR_CACHE", str(tmp_path / "weather.db"))

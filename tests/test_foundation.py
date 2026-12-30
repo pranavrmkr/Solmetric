@@ -41,3 +41,21 @@ def test_invalid_site_and_outage(monkeypatch):
     assert client.post("/api/assess", json={}).status_code == 422
     monkeypatch.setattr(env, "collect", lambda p: (_ for _ in ()).throw(ValueError()))
     assert client.post("/api/assess", json=site().model_dump()).status_code == 503
+
+
+def test_locality_omits_street_house_and_pin():
+    place = env.search_match(
+        dict(
+            lat="13",
+            lon="80",
+            display_name="12 Example Road, Chennai",
+            address=dict(
+                road="Example Road",
+                house_number="12",
+                postcode="600001",
+                suburb="Tondiarpet",
+                city="Chennai",
+            ),
+        )
+    )
+    assert place["locality"] == "Tondiarpet, Chennai"

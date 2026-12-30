@@ -51,3 +51,14 @@ class Inputs(Site):
         if self.slabs and self.provider != "TNPDCL":
             raise ValueError("The historical slab plan is only for TNPDCL")
         return self
+
+
+class Quote(BaseModel):
+    kw: float = Field(gt=0, le=100)
+    total: float = Field(gt=0, le=1e8)
+    maintenance: float = Field(ge=0, le=1e7)
+
+
+class Comparison(BaseModel):
+    profile: Inputs
+    quotes: tuple[Quote, Quote]

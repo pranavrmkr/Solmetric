@@ -2,6 +2,14 @@
 
 All outputs are estimates. Prices, roof geometry, orientation, consumption, local activity and water inputs are entered values or editable assumptions. No panel sensors or household meters are connected. The fixed study period is 1 January 2023 through 31 December 2025, covering 26,304 hourly records in India.
 
+## Comparing decisions
+
+Self-use is the assumed share of generation consumed directly, capped by annual demand. Demand covered is that consumed energy divided by annual demand. Neither establishes hourly overlap. The second case tests 40% when the base exceeds 40%, otherwise 70%. These are illustrative stress cases. For each size, the model reselects the highest-NPV eligible cleaning plan. A change in cleaning can change generation at fixed capacity. A reversal occurs when only one case has a positive best NPV. Production scenarios separately vary yield with size, self-use assumption and cleaning held fixed.
+
+Investment includes equipment and assumed support. Simple payback interpolates the first break-even point in each option’s undiscounted annual equity flows. The no-support case recalculates debt and cash flow at the same size and maintenance plan. Energy savings equal baseline energy charges less remaining charges. Adding export credit and deducting upkeep, cleaning and debt payments gives first-year net cash flow. Unknown fixed charges and taxes are excluded.
+
+Quotes use the same household and grid data. The model divides the tax-inclusive offer price and yearly upkeep by capacity, then evaluates that exact size. Equipment details, warranties and exclusions are a completeness checklist, with no monetary adjustments. The installer ranking compares expected NPV only. A higher NPV can still be negative.
+
 ## Inputs and access
 
 - The [Tamil Nadu district list](https://lokbhavan.tn.gov.in/districts-of-tamil-nadu/) and [state portal](https://tamilnadu.s3waas.gov.in/) identify districts, headquarters and Tamil names. The selector centres the map on a town. Chennai and Coimbatore retain the original study points. Estimates use the selected coordinates, never a district average.

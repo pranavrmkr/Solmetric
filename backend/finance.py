@@ -63,6 +63,10 @@ def flows(p, kw, kwh, setup, annual, factor=1.0):
     equity = capex - debt
     discount = (1 + p.discount / 100) ** -(years.astype(float) + 1)
     return dict(
+        charges=12 * bill(p, load),
+        remaining=12 * bill(p, load) - savings[..., 0],
+        export_credit=(production[..., 0] - consumed[..., 0]) * p.export,
+        loan_payment=emi,
         npv=(cash * discount).sum(axis=-1) - equity,
         equity=equity,
         cash=cash,
@@ -96,6 +100,10 @@ def metrics(f):
     irr = brentq(value, -0.9, 100) * 100 if value(-0.9) * value(100) < 0 else None
     return dict(
         npv=float(f["npv"]),
+        charges=float(f["charges"]),
+        remaining=float(f["remaining"]),
+        exportCredit=float(f["export_credit"]),
+        loanPayment=float(f["loan_payment"]),
         investment=float(f["capex"]),
         equity=capital,
         billSavings=float(f["benefit"][0]),

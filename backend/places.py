@@ -72,7 +72,9 @@ def lookup(query):
             label = f"{town}, {area} district, Tamil Nadu"
             if counts[area] > 1:
                 label += f" ({lat}° N, {lon}° E)"
-            matches.append(dict(name=label, lat=lat, lon=lon))
+            matches.append(
+                dict(name=label, locality=f"{town}, {area}", lat=lat, lon=lon)
+            )
     return matches
 
 
