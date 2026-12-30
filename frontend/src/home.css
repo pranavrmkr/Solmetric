@@ -116,6 +116,9 @@
   background: #fcf6ea;
   min-height: clamp(525px, 44vw, 710px);
 }
+.scene > picture {
+  display: contents;
+}
 .homeArt {
   position: absolute;
   inset: 0;

@@ -106,9 +106,11 @@ function HowItWorks() {
                   <img
                     loading="lazy"
                     src={"/" + image + ".webp"}
+                    srcSet={`/${image}-small.webp 680w, /${image}.webp 1200w`}
+                    sizes="(max-width: 639px) 89vw, (max-width: 1023px) 41vw, 600px"
                     alt={alt}
-                    width="1448"
-                    height="1086"
+                    width="1200"
+                    height="900"
                   />
                 </figure>
               </li>
@@ -381,10 +383,16 @@ const questions = [
   ],
 ];
 
-function Brand() {
+function Brand({ lazy = false }: { lazy?: boolean }) {
   return (
     <a href="#top" className="brand" aria-label="SolarIQ home">
-      <img src="/sun.svg" width="48" height="44" alt="" />
+      <img
+        src="/sun.svg"
+        width="48"
+        height="44"
+        alt=""
+        loading={lazy ? "lazy" : "eager"}
+      />
       Solar<span>IQ</span>
     </a>
   );
@@ -436,14 +444,20 @@ export function Home(props: Props) {
       <main>
         <section className="intro" data-enter>
           <div className="scene">
-            <img
-              className="homeArt"
-              fetchPriority="high"
-              src="/solar-home.webp"
-              width="1983"
-              height="793"
-              alt="Solar panels on a rooftop in a palm-lined Tamil Nadu neighbourhood"
-            />
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcSet="/solar-home-small.webp"
+              />
+              <img
+                className="homeArt"
+                fetchPriority="high"
+                src="/solar-home.webp"
+                width="1983"
+                height="793"
+                alt="Solar panels on a rooftop in a palm-lined Tamil Nadu neighbourhood"
+              />
+            </picture>
             <div className="wrap">
               <div className="hero-text">
                 <div className="kicker">
@@ -499,7 +513,7 @@ export function Home(props: Props) {
       </main>
       <footer>
         <div className="wrap">
-          <Brand />
+          <Brand lazy />
           <span>Independent rooftop solar estimates for India</span>
           <a href="#top">
             Back to top
