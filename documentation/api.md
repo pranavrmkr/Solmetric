@@ -5,11 +5,15 @@ Run FastAPI from the repository root. The [OpenAPI schema](http://127.0.0.1:8000
 | Request | Response |
 | --- | --- |
 | GET /api/health | Process readiness only |
-| GET /api/search?q=600001 | Up to five Indian Nominatim matches with name, lat and lon. Submit explicitly, never autocomplete |
+| GET /api/search?q=600001 | Indian location matches with name, lat and lon. Submit explicitly, never autocomplete |
 | POST /api/assess | Solar, cleaning and financial report from the request below |
 | POST /api/compare | Same input. Independent NASA POWER and PVGIS comparisons, each nullable during outages |
 | GET /api/geography | Flags for configured Google providers |
 | POST /api/geography | Exact lat and lon only. Returns available site context with no-store. Absent means disabled, null means unavailable |
+
+## Tamil Nadu search
+
+Use `GET /api/search?q=Pollachi%2C%20TN` to look up a place by its English spelling. For repeated names, include the district as in `Sivagiri, Erode, Tamil Nadu`. Confirm the pin. Local matches with an explicit state bypass Nominatim. Other queries request up to five Nominatim matches before falling back to the local directory on empty results or an outage. PIN codes and street addresses depend on the external service.
 
 ## Minimal assessment
 

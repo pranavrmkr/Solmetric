@@ -9,6 +9,7 @@ import httpx
 import numpy as np
 import pandas as pd
 
+from . import places
 from .cache import cached
 
 START, END = "2023-01-01", "2025-12-31"
@@ -21,6 +22,11 @@ _last = 0.0
 
 
 def search(query):
+    local = [] if query.isdigit() else places.lookup(query)
+    # Keep India-wide ranking for ambiguous searches without a state.
+    if local and places.STATE.search(query):
+        return local
+
     def fetch():
         global _last
         with _lock:
@@ -49,7 +55,12 @@ def search(query):
                 for i in res
             ]
 
-    return cached("search", {"query": query.lower()}, 86400 * 14, fetch)
+    try:
+        return cached("search", {"query": query.lower()}, 86400 * 14, fetch) or local
+    except (httpx.HTTPError, ValueError, KeyError):
+        if local:
+            return local
+        raise
 
 
 def request(url, params, ttl=86400 * 90):
