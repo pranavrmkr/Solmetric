@@ -286,7 +286,6 @@ h3 {
 .search input {
   border: none;
   min-width: 0;
-  outline: none;
   flex: 1;
   font-size: 15px;
   color: #1a362c;
@@ -557,7 +556,6 @@ label > input:not([type="checkbox"]) {
 .field input {
   border: none;
   min-width: 0;
-  outline: none;
   flex: 1;
   color: #153726;
 }

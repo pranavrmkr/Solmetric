@@ -168,7 +168,12 @@ export function Results({ item, edit, save }: Props) {
                 <XAxis dataKey="month" />
                 <YAxis width={58} />
                 <Tooltip />
-                <Bar dataKey="kWh" radius={[5, 5, 0, 0]} fill="#207455" />
+                <Bar
+                  isAnimationActive={false}
+                  dataKey="kWh"
+                  radius={[5, 5, 0, 0]}
+                  fill="#207455"
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>

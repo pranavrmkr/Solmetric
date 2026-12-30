@@ -13,6 +13,12 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
     timeout: 65000,
   });
   await expect(page.locator(".metrics").first()).toContainText("kWp");
+  await expect(page.locator(".recharts-bar-rectangle").first()).toBeVisible();
+  await page.screenshot({
+    path: "../.local/viewreport.png",
+    fullPage: true,
+    animations: "disabled",
+  });
   await page.getByRole("button", { name: "Cleaning & water" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(5);
   await page.getByRole("button", { name: "Finances" }).click();
