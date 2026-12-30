@@ -30,7 +30,7 @@ def main():
     parser.add_argument("inputs", type=Path)
     args = parser.parse_args()
     options = json.loads(args.inputs.read_text(encoding="utf-8-sig"))
-    writer = csv.writer(sys.stdout)
+    writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(
         [
             "city",
