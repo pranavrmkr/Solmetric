@@ -1,0 +1,53 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class Site(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    lat: float = Field(ge=6, le=38)
+    lon: float = Field(ge=68, le=98)
+
+
+class Inputs(Site):
+    area: float = Field(ge=1, le=10000)
+    usage: float = Field(gt=0, le=1000000)
+    mode: Literal["kwh", "bill"] = "kwh"
+    provider: str = Field(default="TNPDCL", min_length=1, max_length=80)
+    property: Literal["Residential", "Commercial"] = "Residential"
+    slabs: bool = False
+    subsidy: bool = False
+    budget: float = Field(0, ge=0, le=1e8)
+    tariff: float = Field(8, ge=0.1, le=100)
+    export: float = Field(0, ge=0, le=100)
+    self_use: float = Field(70, ge=0, le=100)
+    cost: float = Field(60000, ge=1000, le=500000)
+    upkeep: float = Field(600, ge=0, le=10000)
+    inverter: float = Field(8000, ge=0, le=100000)
+    growth: float = Field(3, ge=0, le=20)
+    discount: float = Field(8, ge=0, le=30)
+    degradation: float = Field(0.5, ge=0, le=5)
+    loan: float = Field(0, ge=0, le=90)
+    interest: float = Field(9, ge=0, le=40)
+    term: int = Field(5, ge=1, le=25)
+    tilt: float = Field(15, ge=0, le=90)
+    azimuth: float = Field(180, ge=0, le=360)
+    shade: float = Field(5, ge=0, le=95)
+    water: Literal["Available", "Limited", "Unavailable"] = "Available"
+    hardness: Literal["Unknown", "Hard", "Soft"] = "Unknown"
+    water_cost: float = Field(100, ge=0, le=50000)
+    cleaning: float = Field(200, ge=0, le=50000)
+    rain_threshold: float = Field(5, ge=0.1, le=100)
+    sprinkler: float = Field(12000, ge=0, le=500000)
+    construction: bool = False
+    traffic: bool = False
+    approved: bool = False
+    carbon: float = Field(0.7, ge=0, le=2)
+
+    @model_validator(mode="after")
+    def tariff_matches(self):
+        if self.property == "Commercial" and (self.slabs or self.subsidy):
+            raise ValueError("Residential options require a home")
+        if self.slabs and self.provider != "TNPDCL":
+            raise ValueError("The historical slab plan is only for TNPDCL")
+        return self

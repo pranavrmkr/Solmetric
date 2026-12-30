@@ -1,0 +1,14 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.sqlite*
+node_modules/
+dist/
+.taste-skill/
+.local/
+*.log
+coverage/
+playwright-report/
+test-results/
