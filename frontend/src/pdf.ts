@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { fmt, months, type Saved } from "./data";
 
-export function download({ site, report: r, date, data: d }: Saved) {
+export function download({ site, report: r, date, data: d, example }: Saved) {
   const doc = new jsPDF();
   const f = r.financial,
     c = r.climate;
@@ -35,7 +35,9 @@ export function download({ site, report: r, date, data: d }: Saved) {
       .setTextColor("#42554c")
       .setFontSize(10)
       .text(doc.splitTextToSize(text, 180), 14, y);
-  heading("Rooftop assessment   /   " + date);
+  heading(
+    (example ? "Sample solar report" : "Rooftop assessment") + "   /   " + date,
+  );
   note(
     site.name.replace(/[^ -~]/g, "").slice(0, 70) +
       "   |   " +

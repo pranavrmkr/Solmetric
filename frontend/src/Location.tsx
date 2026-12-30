@@ -15,7 +15,13 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { api, cities, fmt, polygonArea, type Place } from "./data";
+import {
+  inStudyRegion,
+  searchPlaces,
+  fmt,
+  polygonArea,
+  type Place,
+} from "./data";
 
 type Props = {
   site: Place;
@@ -44,7 +50,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
     [offline, unavailable] = useState(false);
   const area = polygonArea(points);
   function select(p: Place, zoom = 17) {
-    if (p.lat < 6 || p.lat > 38 || p.lon < 68 || p.lon > 98) {
+    if (!inStudyRegion(p)) {
       fail("Select a location in India.");
       return;
     }
@@ -162,21 +168,9 @@ export function Location({ site, choose, next, outline, measure }: Props) {
     if (!q || busy) return;
     list([]);
     fail("");
-    const city = cities.find(
-      (p) => p.name.toLowerCase().split(",")[0] === q.toLowerCase(),
-    );
-    if (city) {
-      select(city);
-      return;
-    }
-    const coords = q.match(/^(\d+\.?\d*)\s*,\s*(\d+\.?\d*)$/);
-    if (coords) {
-      select({ name: "Pinned location", lat: +coords[1], lon: +coords[2] });
-      return;
-    }
     wait(true);
     try {
-      const places = await api<Place[]>("search?q=" + encodeURIComponent(q));
+      const places = await searchPlaces(q);
       if (!places.length)
         fail("No match. Try a nearby street, city or PIN code.");
       else if (places.length === 1) select(places[0]);

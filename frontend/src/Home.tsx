@@ -1,0 +1,512 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  ChevronDown,
+  FolderOpen,
+  LocateFixed,
+  MapPin,
+  Menu,
+  Minus,
+  Plus,
+  Sun,
+  X,
+} from "lucide-react";
+import {
+  cities,
+  searchPlaces,
+  inStudyRegion,
+  fmt,
+  money,
+  months,
+  type Place,
+  type Options,
+} from "./data";
+import examples from "./examples.json";
+import { Benefits } from "./Benefits";
+import mountChapters from "../motion/moment.js";
+import { scrub, reduced } from "../motion/lib.js";
+import "../motion/moment.css";
+import "./home.css";
+
+type Props = {
+  onStart: (site?: Place) => void;
+  onExample: (site: Place, options: Options) => Promise<void>;
+  modal: (name: string) => void;
+  busy: boolean;
+  error: string;
+};
+
+const walkthrough = [
+  [
+    "Find your rooftop",
+    "Search for a city or PIN code, then place the pin on your building. Draw around the usable roof or enter its area in square metres.",
+    "measure",
+    "A roof outlined on a street lined with coconut palms",
+  ],
+  [
+    "Add your electricity bill",
+    "Enter a typical month’s electricity use or bill amount. Add your tariff and budget, and tell us about shade and water availability.",
+    "usage",
+    "A household checking energy charges on a bill",
+  ],
+  [
+    "Compare your options",
+    "See how much different system sizes cost, when your savings could cover installation, and whether cleaning equipment pays off.",
+    "plan",
+    "A couple comparing a rooftop solar plan on a tablet",
+  ],
+];
+
+function HowItWorks() {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = section.current!;
+    const controller = mountChapters(el, {}, { scrub, reduced });
+    return () => controller.destroy?.();
+  }, []);
+  function jump(i: number) {
+    const el = section.current!;
+    if (el.classList.contains("is-live")) {
+      const start = window.scrollY + el.getBoundingClientRect().top;
+      window.scrollTo({
+        top:
+          start +
+          ((el.offsetHeight - window.innerHeight) * (i + 0.35)) /
+            walkthrough.length,
+        behavior: "smooth",
+      });
+    }
+  }
+  return (
+    <section
+      id="how-it-works"
+      className="guide"
+      data-moment="pinned-chapters"
+      ref={section}
+    >
+      <div className="wrap mo-pc__grid">
+        <div className="mo-pc__text">
+          <h2>How it works</h2>
+          <ol className="mo-pc__steps">
+            {walkthrough.map(([name, description, image, alt], i) => (
+              <li key={image} className="mo-pc__step">
+                <h3>
+                  <button onClick={() => jump(i)}>
+                    <span>0{i + 1}</span>
+                    {name}
+                  </button>
+                  <span className="staticTitle">
+                    0{i + 1} &nbsp; {name}
+                  </span>
+                </h3>
+                <p>{description}</p>
+                <figure className="mo-pc__visual">
+                  <img
+                    loading="lazy"
+                    src={"/" + image + ".webp"}
+                    alt={alt}
+                    width="1448"
+                    height="1086"
+                  />
+                </figure>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="mo-pc__visuals"></div>
+      </div>
+    </section>
+  );
+}
+
+function RoofSearch({ onStart, busy }: Pick<Props, "onStart" | "busy">) {
+  const [query, setQuery] = useState(""),
+    [matches, setMatches] = useState<Place[]>([]);
+  const [message, notify] = useState(""),
+    [pending, wait] = useState(false);
+  const disabled = busy || pending;
+  function choose(site: Place) {
+    if (!inStudyRegion(site)) {
+      notify("Choose a location in India.");
+      return;
+    }
+    onStart(site);
+  }
+  async function search() {
+    const term = query.trim();
+    if (disabled) return;
+    if (!term) {
+      onStart();
+      return;
+    }
+    notify("");
+    setMatches([]);
+    if (term.length < 2 || (/^\d+$/.test(term) && term.length !== 6)) {
+      notify("Enter a city or a six-digit Indian PIN code.");
+      return;
+    }
+    wait(true);
+    try {
+      const choices = await searchPlaces(term);
+      if (!choices.length)
+        notify("No match. Try another city or choose on the map.");
+      else if (choices.length === 1) choose(choices[0]);
+      else setMatches(choices);
+    } catch {
+      notify("Search is unavailable. Choose your rooftop on the map.");
+    } finally {
+      wait(false);
+    }
+  }
+  function locate() {
+    notify("");
+    setMatches([]);
+    if (!navigator.geolocation) {
+      notify("Location services are unavailable. Try a city or PIN code.");
+      return;
+    }
+    wait(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        wait(false);
+        choose({
+          name: "Current location",
+          lat: coords.latitude,
+          lon: coords.longitude,
+        });
+      },
+      () => {
+        wait(false);
+        notify("Couldn’t get your location. Try a city or PIN code.");
+      },
+      { timeout: 9000 },
+    );
+  }
+  return (
+    <div className="finder">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          search();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setMatches([]);
+        }}
+      >
+        <label className="entry" htmlFor="city">
+          <MapPin aria-hidden="true" />
+          <input
+            aria-label="City or PIN code"
+            id="city"
+            autoComplete="off"
+            maxLength={180}
+            disabled={disabled}
+            placeholder=" "
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              notify("");
+              setMatches([]);
+            }}
+          />
+          <span className="cityLabel">City or PIN code</span>
+        </label>
+        <button className="go" disabled={disabled}>
+          {pending ? "Locating…" : "Check my roof"}
+          <ArrowRight />
+        </button>
+        {matches.length > 0 && (
+          <div className="results">
+            {matches.map((place) => (
+              <button
+                type="button"
+                key={place.name + place.lat}
+                onClick={() => choose(place)}
+              >
+                {place.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </form>
+      {message && <p role="alert">{message}</p>}
+      <div className="alternates">
+        <button onClick={locate} disabled={disabled}>
+          <LocateFixed />
+          Use my location
+        </button>
+        <span aria-hidden="true" />
+        <button onClick={() => onStart()} disabled={disabled}>
+          Choose on map
+          <ArrowUpRight />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Example({
+  onExample,
+  busy,
+  error,
+}: Pick<Props, "onExample" | "busy" | "error">) {
+  const [index, setCity] = useState(0),
+    [focus, highlight] = useState<number>();
+  const e = examples.cities[index];
+  const site = cities.find((p) => p.name.split(",")[0] === e.city)!;
+  const options = {
+    ...examples.inputs,
+    provider: site.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
+  };
+  const metrics = [
+    ["System size", fmt(e.kw, " kWp")],
+    ["Installation", money(e.investment)],
+    ["Year one savings", money(e.net)],
+    ["Payback", fmt(e.payback, " years")],
+  ];
+  return (
+    <section id="sample-report" className="example">
+      <div className="wrap exampleLayout">
+        <div>
+          <h2>Sample solar report</h2>
+          <p>
+            See how local weather affects solar savings across eight Indian
+            cities. Each example uses a {options.area} m² roof and{" "}
+            {options.usage} kWh of electricity a month.
+          </p>
+          <label>
+            Example city
+            <span className="cityChoice">
+              <MapPin />
+              <select
+                value={index}
+                disabled={busy}
+                onChange={(ev) => {
+                  setCity(Number(ev.target.value));
+                  highlight(undefined);
+                }}
+              >
+                {examples.cities.map(({ city }, i) => (
+                  <option value={i} key={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown />
+            </span>
+          </label>
+          <button
+            className="go"
+            disabled={busy}
+            onClick={() => onExample(site, options)}
+          >
+            {busy ? "Calculating…" : "Open full report"}
+            <ArrowRight />
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </div>
+        <div className="preview" aria-live="polite">
+          <h3>
+            <Sun /> {e.city}
+          </h3>
+          <dl>
+            {metrics.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="graphHead">
+            <strong>
+              {focus === undefined
+                ? "Annual generation"
+                : months[focus] + " generation"}
+            </strong>
+            <span>
+              {fmt(focus === undefined ? e.kwh : e.monthly[focus], " kWh")}
+            </span>
+          </div>
+          <div className="bars" onMouseLeave={() => highlight(undefined)}>
+            {e.monthly.map((amount, m) => (
+              <button
+                key={m}
+                aria-label={months[m] + ": " + amount + " kWh"}
+                aria-pressed={focus === m}
+                onFocus={() => highlight(m)}
+                onMouseEnter={() => highlight(m)}
+                onClick={() => highlight(m)}
+                onBlur={() => highlight(undefined)}
+              >
+                <i style={{ height: amount / 8 + "%" }} />
+                {months[m]}
+              </button>
+            ))}
+          </div>
+          <small>
+            Based on {examples.period} Open-Meteo data, an assumed ₹
+            {options.tariff}/kWh tariff and no subsidy. Estimates vary by roof.
+          </small>
+        </div>
+      </div>
+    </section>
+  );
+}
+const questions = [
+  [
+    "Is SolarIQ free to use?",
+    "Yes. Check a roof and download a PDF without creating an account. SolarIQ is independent of solar installers.",
+  ],
+  [
+    "What if I don’t know my roof area?",
+    "Zoom in on the satellite map and select Draw rooftop. Mark the corners in order, then confirm the area. Leave out space for water tanks, shade and access paths.",
+  ],
+  [
+    "Can I use a two-month electricity bill?",
+    "Yes. Divide the units or energy charges by two to get a monthly average. If you use the bill amount, exclude fixed charges and taxes.",
+  ],
+  [
+    "Does the estimate include subsidies?",
+    "The default calculation excludes subsidies. Eligible households can model PM Surya Ghar assistance in the Electricity step. Verify eligibility before you commit to a purchase.",
+  ],
+  [
+    "How accurate are the estimates?",
+    "We use three years of regional sunlight, temperature, rain and air quality data. Nearby buildings, trees and construction can change conditions on your roof. Confirm the roof layout, local rates and costs with a site survey and a current quote.",
+  ],
+  [
+    "Where are my reports saved?",
+    "Saved reports stay in this browser on this device. You can delete them from Saved reports or download a PDF to keep a copy. Search terms may go to OpenStreetMap Nominatim. Avoid including personal details.",
+  ],
+];
+
+function Brand() {
+  return (
+    <a href="#top" className="brand" aria-label="SolarIQ home">
+      <img src="/sun.svg" width="48" height="44" alt="" />
+      Solar<span>IQ</span>
+    </a>
+  );
+}
+
+export function Home(props: Props) {
+  const [menu, toggle] = useState(false);
+  return (
+    <div className="landing" id="top">
+      <header className="homeNav">
+        <div className="wrap">
+          <a className="skip" href="#city">
+            Skip to roof search
+          </a>
+          <Brand />
+          <nav
+            aria-label="Main"
+            className={menu ? "visible" : ""}
+            onClick={() => toggle(false)}
+          >
+            <a href="#how-it-works">How it works</a>
+            <a href="#sample-report">Sample report</a>
+            <button onClick={() => props.modal("Methodology")}>
+              Methodology
+            </button>
+            <a href="#faq">FAQs</a>
+          </nav>
+          <button
+            className="savedReports"
+            disabled={props.busy}
+            onClick={() => {
+              toggle(false);
+              props.modal("Saved reports");
+            }}
+          >
+            <FolderOpen />
+            Saved reports
+          </button>
+          <button
+            aria-label="Menu"
+            className="menu"
+            aria-expanded={menu}
+            onClick={() => toggle(!menu)}
+          >
+            {menu ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+      <main>
+        <section className="intro" data-enter>
+          <div className="scene">
+            <img
+              className="homeArt"
+              fetchPriority="high"
+              src="/solar-home.webp"
+              width="1983"
+              height="793"
+              alt="Solar panels on a rooftop in a palm-lined Tamil Nadu neighbourhood"
+            />
+            <div className="wrap">
+              <div className="hero-text">
+                <div className="kicker">
+                  <Sun aria-hidden="true" />
+                  Solar planning for India
+                </div>
+                <h1>
+                  Is rooftop solar
+                  <br />
+                  <span>worth it for you?</span>
+                </h1>
+                <p>
+                  Estimate your electricity savings, installation cost and
+                  payback period with a free, independent solar assessment.
+                </p>
+                <RoofSearch {...props} />
+              </div>
+            </div>
+          </div>
+          <Benefits />
+        </section>
+        <HowItWorks />
+        <Example {...props} />
+        <section className="faq" id="faq">
+          <div className="wrap">
+            <div>
+              <h2>Frequently asked questions</h2>
+              <p>
+                Learn how the assessment uses your roof, electricity bill and
+                local weather.
+              </p>
+              <button
+                className="method"
+                onClick={() => props.modal("Methodology")}
+              >
+                View methodology <ArrowUpRight />
+              </button>
+            </div>
+            <div>
+              {questions.map(([q, a]) => (
+                <details key={q}>
+                  <summary>
+                    {q}
+                    <Plus />
+                    <Minus />
+                  </summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <div className="wrap">
+          <Brand />
+          <span>Independent rooftop solar estimates for India</span>
+          <a href="#top">
+            Back to top
+            <ArrowUp />
+          </a>
+        </div>
+      </footer>
+    </div>
+  );
+}

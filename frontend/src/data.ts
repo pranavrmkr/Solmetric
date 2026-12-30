@@ -140,6 +140,7 @@ export interface Report {
   };
 }
 export type Saved = {
+  example?: boolean;
   site: Place;
   data: Options;
   report: Report;
@@ -168,6 +169,26 @@ export const payload = (s: Place, d: Options) => ({
   lat: s.lat,
   lon: s.lon,
 });
+
+export async function searchPlaces(text: string): Promise<Place[]> {
+  const q = text.trim();
+  const city = cities.find((p) =>
+    [p.name.toLowerCase(), p.name.toLowerCase().split(",")[0]].includes(
+      q.toLowerCase(),
+    ),
+  );
+  if (city) return [city];
+  const coordinates = q.match(/^(\d+\.?\d*)\s*,\s*(\d+\.?\d*)$/);
+  if (coordinates)
+    return [
+      { name: "Pinned location", lat: +coordinates[1], lon: +coordinates[2] },
+    ];
+  return api<Place[]>("search?q=" + encodeURIComponent(q));
+}
+
+export function inStudyRegion(p: Place) {
+  return p.lat >= 6 && p.lat <= 38 && p.lon >= 68 && p.lon <= 98;
+}
 export function polygonArea(points: number[][]) {
   if (points.length < 3) return 0;
   const [lat, lon] = points[0],

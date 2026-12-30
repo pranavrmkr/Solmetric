@@ -1,4 +1,4 @@
-import { useState, useRef, lazy, Suspense } from "react";
+import { useState, useRef, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Check,
@@ -12,6 +12,7 @@ import {
   Menu,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans";
+import "./style.css";
 import {
   api,
   cities,
@@ -23,12 +24,14 @@ import {
   type Place,
   type Options,
 } from "./data";
-import { Location } from "./Location";
+import { Home } from "./Home";
 import { Inputs } from "./Inputs";
+const Location = lazy(() =>
+  import("./Location").then((m) => ({ default: m.Location })),
+);
 const Results = lazy(() =>
   import("./Results").then((m) => ({ default: m.Results })),
 );
-import "./style.css";
 
 const steps = ["Location", "Property", "Electricity", "Results"];
 function load(): Saved[] {
@@ -39,6 +42,7 @@ function load(): Saved[] {
   }
 }
 function App() {
+  const [home, setHome] = useState(location.pathname !== "/assessment");
   const [site, choose] = useState(cities[0]),
     [data, update] = useState(defaults),
     [outline, plot] = useState<number[][]>([]);
@@ -50,6 +54,30 @@ function App() {
     [reports, store] = useState(load),
     [menu, open] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    function navigate() {
+      dialog.current?.close();
+      open(false);
+      setHome(location.pathname !== "/assessment");
+    }
+    window.addEventListener("popstate", navigate);
+    return () => window.removeEventListener("popstate", navigate);
+  }, []);
+  useEffect(() => {
+    document.title = home
+      ? "SolarIQ · Rooftop solar planner for India"
+      : "SolarIQ · Rooftop solar assessment";
+    if (home && location.hash)
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [home]);
+  function page(landing: boolean) {
+    const path = landing ? "/" : "/assessment";
+    if (location.pathname !== path || location.hash)
+      history.pushState(null, "", path);
+    setHome(landing);
+    open(false);
+    window.scrollTo(0, 0);
+  }
   function modal(name: string) {
     open(false);
     setTab(name);
@@ -76,15 +104,22 @@ function App() {
     if (path.length) set({ area: +polygonArea(path).toFixed(1) });
     else if (outline.length) set({ area: defaults.area });
   }
-  async function calculate() {
+  async function calculate(place = site, options = data) {
     wait(true);
     fail("");
     try {
-      const report = await api<Report>("assess", payload(site, data));
+      const report = await api<Report>("assess", payload(place, options));
+      choose(place);
+      update(options);
+      if (home) {
+        plot([]);
+        page(false);
+      }
       show({
+        example: home,
         report,
-        data,
-        site,
+        data: options,
+        site: place,
         date: new Date().toLocaleDateString("en-IN"),
       });
       move(3);
@@ -116,122 +151,153 @@ function App() {
   }
   return (
     <>
-      <a className="skip" href="#workspace">
-        Skip to assessment
-      </a>
-      <header>
-        <div className="wrap bar">
-          <button className="brand" onClick={() => move(0)} disabled={busy}>
-            <img src="/sun.svg" width="48" height="44" alt="" />
-            Solar<span>IQ</span>
-          </button>
-          <nav className={menu ? "visible" : ""}>
-            <button
-              className="current"
-              disabled={busy}
-              onClick={() => {
-                open(false);
-                if (step === 3) reset();
-                else move(0);
-              }}
-            >
-              {step === 3 && <Plus />}
-              {step === 3 ? "New assessment" : "Assessment"}
-            </button>
-            <button disabled={busy} onClick={() => modal("Saved reports")}>
-              <FileText />
-              Saved reports
-            </button>
-            <button onClick={() => modal("Methodology")}>
-              <BookOpen />
-              Methodology
-            </button>
-          </nav>
-          <button className="help" onClick={() => modal("Help")}>
-            <CircleHelp />
-            Help
-          </button>
-          <button
-            className="menu"
-            aria-expanded={menu}
-            aria-label="Menu"
-            onClick={() => open(!menu)}
-          >
-            {menu ? <X /> : <Menu />}
-          </button>
-        </div>
-      </header>
-      <main id="workspace">
-        <div className={"hero " + (step === 3 ? "compact" : "")} data-enter>
-          <div className="wrap">
-            <h1>
-              {step === 3 ? "Your solar report" : "Rooftop solar assessment"}
-            </h1>
-            <p>
-              {step === 3
-                ? site.name
-                : "Estimate solar potential, savings and maintenance for your roof."}
-            </p>
-          </div>
-        </div>
-        <div className="wrap">
-          <div className="steps">
-            {steps.map((label, i) => (
+      {home ? (
+        <Home
+          onStart={(place) => {
+            if (result?.example) reset();
+            if (place) {
+              select(place);
+              measure([]);
+            }
+            move(0);
+            page(false);
+          }}
+          onExample={calculate}
+          busy={busy}
+          error={error}
+          modal={modal}
+        />
+      ) : (
+        <>
+          <a className="skip" href="#workspace">
+            Skip to assessment
+          </a>
+          <header>
+            <div className="wrap bar">
               <button
-                key={label}
-                className={i <= step ? "reached" : ""}
-                disabled={i >= step || busy}
-                aria-current={i === step ? "step" : undefined}
-                onClick={() => move(i)}
+                className="brand"
+                aria-label="SolarIQ home"
+                onClick={() => page(true)}
+                disabled={busy}
               >
-                <span>{step > i ? <Check /> : i + 1}</span>
-                {label}
+                <img src="/sun.svg" width="48" height="44" alt="" />
+                Solar<span>IQ</span>
               </button>
-            ))}
-          </div>
-          {step === 0 ? (
-            <Location
-              site={site}
-              choose={select}
-              outline={outline}
-              measure={measure}
-              next={() => move(1)}
-            />
-          ) : step === 3 && result ? (
-            <Suspense fallback={<p>Loading charts…</p>}>
-              <Results
-                key={JSON.stringify([result.site, result.data])}
-                item={result}
-                edit={() => move(2)}
-                save={() => {
-                  persist([result, ...reports.filter((x) => x !== result)]);
-                  modal("Saved reports");
-                }}
-              />
-            </Suspense>
-          ) : (
-            <Inputs
-              step={step}
-              data={data}
-              set={set}
-              measured={+polygonArea(outline).toFixed(1)}
-              back={() => move(step - 1)}
-              next={() => (step === 1 ? move(2) : calculate())}
-              busy={busy}
-              error={error}
-            />
-          )}
-        </div>
-      </main>
-      <footer className="wrap">
-        <span>
-          <ShieldCheck />
-          Independent estimates for India
-        </span>
-        <button onClick={() => modal("Methodology")}>
-          Data sources & assumptions
-        </button>
-      </footer>
+              <nav className={menu ? "visible" : ""}>
+                <button
+                  className="current"
+                  disabled={busy}
+                  onClick={() => {
+                    open(false);
+                    if (step === 3) reset();
+                    else move(0);
+                  }}
+                >
+                  {step === 3 && <Plus />}
+                  {step === 3 ? "New assessment" : "Assessment"}
+                </button>
+                <button disabled={busy} onClick={() => modal("Saved reports")}>
+                  <FileText />
+                  Saved reports
+                </button>
+                <button onClick={() => modal("Methodology")}>
+                  <BookOpen />
+                  Methodology
+                </button>
+              </nav>
+              <button className="help" onClick={() => modal("Help")}>
+                <CircleHelp />
+                Help
+              </button>
+              <button
+                className="menu"
+                aria-expanded={menu}
+                aria-label="Menu"
+                onClick={() => open(!menu)}
+              >
+                {menu ? <X /> : <Menu />}
+              </button>
+            </div>
+          </header>
+          <main id="workspace">
+            <div className={"hero " + (step === 3 ? "compact" : "")} data-enter>
+              <div className="wrap">
+                <h1>
+                  {step === 3
+                    ? result?.example
+                      ? "Sample solar report"
+                      : "Your solar report"
+                    : "Rooftop solar assessment"}
+                </h1>
+                <p>
+                  {step === 3
+                    ? site.name
+                    : "Estimate solar potential, savings and maintenance for your roof."}
+                </p>
+              </div>
+            </div>
+            <div className="wrap">
+              <div className="steps">
+                {steps.map((label, i) => (
+                  <button
+                    key={label}
+                    className={i <= step ? "reached" : ""}
+                    disabled={i >= step || busy}
+                    aria-current={i === step ? "step" : undefined}
+                    onClick={() => move(i)}
+                  >
+                    <span>{step > i ? <Check /> : i + 1}</span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {step === 0 ? (
+                <Suspense fallback={<p role="status">Loading map…</p>}>
+                  <Location
+                    site={site}
+                    choose={select}
+                    outline={outline}
+                    measure={measure}
+                    next={() => move(1)}
+                  />
+                </Suspense>
+              ) : step === 3 && result ? (
+                <Suspense fallback={<p>Loading charts…</p>}>
+                  <Results
+                    key={JSON.stringify([result.site, result.data])}
+                    item={result}
+                    edit={() => move(2)}
+                    save={() => {
+                      persist([result, ...reports.filter((x) => x !== result)]);
+                      modal("Saved reports");
+                    }}
+                  />
+                </Suspense>
+              ) : (
+                <Inputs
+                  step={step}
+                  data={data}
+                  set={set}
+                  measured={+polygonArea(outline).toFixed(1)}
+                  back={() => move(step - 1)}
+                  next={() => (step === 1 ? move(2) : calculate())}
+                  busy={busy}
+                  error={error}
+                />
+              )}
+            </div>
+          </main>
+          <footer className="wrap">
+            <span>
+              <ShieldCheck />
+              Independent estimates for India
+            </span>
+            <button onClick={() => modal("Methodology")}>
+              Data sources & assumptions
+            </button>
+          </footer>
+        </>
+      )}
       <dialog ref={dialog} aria-labelledby="modal-title">
         <div className="row">
           <h2 id="modal-title">{tab}</h2>
@@ -255,10 +321,12 @@ function App() {
                     choose(item.site);
                     show(item);
                     plot([]);
+                    if (home) page(false);
                     move(3);
                     dialog.current?.close();
                   }}
                 >
+                  {item.example && "Sample · "}
                   {item.site.name} · {item.report.kw} kWp · {item.date}
                 </button>
                 <button
