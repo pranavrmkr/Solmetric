@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+import examples from "../src/examples.json" with { type: "json" };
+
+test("search, location validation and history work on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const field = page.getByLabel("City or PIN code");
+  await field.fill("6000");
+  await field.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("six-digit");
+  await field.fill("Coimbatore");
+  await field.press("Enter");
+  await expect(page.locator(".selected")).toContainText("Coimbatore");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Is rooftop solar",
+  );
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "FAQs" }).click();
+  await page.getByText("Is SolarIQ free to use?").click();
+  await expect(page.getByText(/Check a roof and download/)).toBeVisible();
+  await page.getByRole("link", { name: "Back to top" }).click();
+  await page.getByRole("button", { name: "Saved reports" }).click();
+  await expect(page.getByRole("dialog")).toContainText("No reports yet");
+});
+
+test("a sample city drives the chart and full analysis", async ({ page }) => {
+  test.setTimeout(90000);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sample report" }).click();
+  const city = examples.cities.findIndex((row) => row.city === "Delhi");
+  await page.getByLabel("Example city").selectOption({ label: "Delhi" });
+  await page.getByRole("button", { name: /Jan:/ }).click();
+  await expect(page.locator(".graphHead")).toContainText(
+    examples.cities[city].monthly[0] + " kWh",
+  );
+  await page.getByRole("button", { name: "Open full report" }).click();
+  await expect(page.getByText("Year one net savings")).toBeVisible({
+    timeout: 65000,
+  });
+  await expect(page.locator(".hero p")).toContainText("Delhi");
+  await page.getByRole("button", { name: "Save report" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "SolarIQ home" }).click();
+  await page.getByRole("button", { name: "Saved reports" }).click();
+  await page.locator("dialog .saved button").first().click();
+  await expect(
+    page.getByRole("heading", { name: "Sample solar report" }),
+  ).toBeVisible();
+});
+
+test("a phone can switch to the map when device location is denied", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await context.grantPermissions([]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByRole("alert")).toContainText("location");
+  await page.getByRole("button", { name: "Choose on map" }).click();
+  await expect(page.getByText("Draw rooftop")).toBeVisible();
+});
+
+test("homepage fits common device widths", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .locator(".homeArt")
+    .evaluate((node: HTMLImageElement) => node.decode());
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [
+    320, 360, 390, 430, 480, 640, 700, 768, 820, 960, 1024, 1280, 1440,
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width === 1440 || width === 390) {
+      await page.screenshot({
+        path: "../.local/website-" + width + ".jpg",
+        quality: 90,
+        animations: "disabled",
+      });
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});
