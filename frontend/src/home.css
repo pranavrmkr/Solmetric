@@ -138,8 +138,8 @@
     90deg,
     #fdf8ee 0%,
     #fdf8eef2 13%,
-    #fdf8eeb8 33%,
-    transparent 57%
+    #fdf8eec9 38%,
+    transparent 59%
   );
 }
 .scene .wrap {
@@ -284,7 +284,9 @@
 }
 .alternates {
   display: flex;
-  gap: 19px;
+  flex-wrap: wrap;
+  gap: 0 15px;
+  font-size: 15px;
   align-items: center;
   margin: 10px 0 -10px 2px;
 }
@@ -301,7 +303,7 @@
   width: 1px;
   background: #bcc9ba;
 }
-.alternates button:last-child svg {
+.alternates button:last-of-type svg {
   width: 16px;
 }
 .finder [role="alert"] {
@@ -490,6 +492,12 @@
   padding: clamp(24px, 3vw, 44px);
   border-radius: 20px;
   min-width: 0;
+}
+.preview [role="status"] {
+  display: grid;
+  align-items: center;
+  min-height: 475px;
+  text-align: center;
 }
 .preview h3,
 .graphHead {
@@ -877,7 +885,8 @@
   }
   .alternates {
     margin: 7px 0 -15px;
-    gap: 14px;
+    gap: 0 14px;
+    font-size: 14px;
   }
   .alternates button {
     font-size: 14px;
@@ -982,7 +991,8 @@
     gap: 6px;
   }
   .alternates {
-    gap: 9px;
+    gap: 0 9px;
+    font-size: 13px;
   }
   .alternates button {
     font-size: 13px;

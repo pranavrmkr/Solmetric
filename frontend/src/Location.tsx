@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { DistrictPicker } from "./DistrictPicker";
 import {
   ArrowRight,
   Check,
@@ -49,7 +50,10 @@ export function Location({ site, choose, next, outline, measure }: Props) {
   const [results, list] = useState<Place[]>([]),
     [offline, unavailable] = useState(false);
   const area = polygonArea(points);
-  function select(p: Place, zoom = 17) {
+  function initialZoom(p: Place) {
+    return p.name.includes(", Tamil Nadu") ? 13 : 16;
+  }
+  function select(p: Place, zoom = initialZoom(p)) {
     if (!inStudyRegion(p)) {
       fail("Select a location in India.");
       return;
@@ -69,7 +73,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
       maxZoom: 21,
       minZoom: 5,
       scrollWheelZoom: false,
-    }).setView([site.lat, site.lon], outline.length ? 20 : 16));
+    }).setView([site.lat, site.lon], outline.length ? 20 : initialZoom(site)));
     L.control.attribution({ prefix: false }).addTo(m);
     const ob = new ResizeObserver(() => m.invalidateSize());
     ob.observe(holder.current!);
@@ -224,7 +228,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
       <div className="locForm">
         <h2>Locate your rooftop</h2>
         <label className="searchLabel" htmlFor="address">
-          Search for your address or place a pin on the map.
+          Search for a town or village, then move the pin to your roof.
         </label>
         <form
           onSubmit={(e) => {
@@ -253,7 +257,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
               {results.map((p) => (
                 <button
                   type="button"
-                  key={p.name + p.lat}
+                  key={p.name + p.lat + "," + p.lon}
                   onClick={() => select(p)}
                 >
                   {p.name}
@@ -262,10 +266,13 @@ export function Location({ site, choose, next, outline, measure }: Props) {
             </div>
           )}
         </form>
-        <button className="text locate" onClick={locate} disabled={busy}>
-          <LocateFixed size={18} />
-          {busy ? "Finding location…" : "Use my current location"}
-        </button>
+        <div className="locationOptions">
+          <button className="text locate" onClick={locate} disabled={busy}>
+            <LocateFixed size={18} />
+            {busy ? "Finding location…" : "Use my current location"}
+          </button>
+          <DistrictPicker choose={select} disabled={busy} />
+        </div>
         {error && <p role="alert">{error}</p>}
         <div className="selected">
           <span className="pinBadge">

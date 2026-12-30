@@ -30,6 +30,12 @@ On macOS or Linux substitute `.venv/bin/python` for `.venv/Scripts/python`. Open
 3. Set the budget, panel direction and water constraints. Use monthly units or energy charges without taxes and fixed charges. Review advanced assumptions.
 4. Run the assessment. Change scenarios in Finances, compare sizes, or select an earlier step to recalculate. Saved reports include location and financial inputs in local browser storage. Delete them from Saved reports on shared devices.
 
+## Tamil Nadu coverage
+
+Choose **Tamil Nadu districts** on the homepage or map to start at any of the 38 district headquarters. Search in Tamil or English, including names like `திருச்சி`, `Trichy` and `Tuticorin`. Kanyakumari town and Kanyakumari district (Nagercoil) have separate starting points.
+
+For towns and villages, enter an English name with the state, such as `Pollachi, TN`. Add a district to distinguish similar names, for example `Sivagiri, Erode, Tamil Nadu`. The [local directory](documentation/models.md) covers 39,997 place records. If a name is missing, use GPS, coordinates or the map. Move the marker to the actual roof before calculating.
+
 ## Storage and providers
 
 Copy `.env.example` to `.env` only when customising providers or storage. Keep it out of version control. See [data sources and limitations](documentation/models.md) before public or commercial use.
@@ -54,7 +60,7 @@ The build runs strict TypeScript checks and produces `frontend/dist`. The browse
 
 ## Research and code layout
 
-The homepage compares eight modelled examples without sending visitors' data to a provider. Each uses a 42 m² roof, 350 kWh/month and an illustrative ₹8/kWh tariff. After changing models, run `.venv/Scripts/python -m backend.examples` to regenerate `frontend/src/examples.json` from hourly histories. Review the diff and rebuild. **Open full report** runs the assessment API for the selected city. The static host must serve `index.html` for both `/` and `/assessment`.
+The homepage offers samples for 38 Tamil Nadu headquarters and six other cities. Each uses a 42 m² roof, 350 kWh/month and an illustrative ₹8/kWh tariff. Eight study cities use saved previews. Other previews run the assessment API on selection and reuse that report when opened. After changing models, run `.venv/Scripts/python -m backend.examples` to regenerate the eight previews in `frontend/src/examples.json` from hourly histories. Review the diff and rebuild. The static host must serve `index.html` for both `/` and `/assessment`.
 
 Run `.venv/Scripts/python -m backend.research documentation/study.json > cities.csv` to compare Chennai, Delhi, Jaipur, Mumbai, Bengaluru, Ahmedabad, Kochi and Coimbatore with common assumptions. The script spaces out city requests. Save the configuration, provider versions, execution date and code revision with results. A fixed tariff isolates climate effects and does not represent each city's utility.
 

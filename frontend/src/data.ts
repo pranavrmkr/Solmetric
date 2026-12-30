@@ -1,6 +1,6 @@
-export const cities = [
-  ["Chennai", 13.0827, 80.2707, "Tamil Nadu"],
-  ["Coimbatore", 11.0168, 76.9558, "Tamil Nadu"],
+import { districts, districtSite } from "./tamilNadu";
+
+export const otherCities = [
   ["Bengaluru", 12.9716, 77.5946, "Karnataka"],
   ["Mumbai", 19.076, 72.8777, "Maharashtra"],
   ["Delhi", 28.6139, 77.209, "Delhi"],
@@ -12,7 +12,9 @@ export const cities = [
   lat: +lat,
   lon: +lon,
 }));
-export type Place = (typeof cities)[number];
+export type Place = (typeof otherCities)[number];
+export const chennai = districtSite("Chennai")!;
+export const cities = [...districts.map((d) => d.site), ...otherCities];
 export const defaults = {
   area: 50,
   usage: 400,
@@ -146,12 +148,17 @@ export type Saved = {
   report: Report;
   date: string;
 };
-export async function api<T>(url: string, body?: unknown): Promise<T> {
+export async function api<T>(
+  url: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const timeout = AbortSignal.timeout(65000);
   const response = await fetch("/api/" + url, {
     method: body ? "POST" : "GET",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(65000),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   const result = await response.json().catch(() => null);
   if (!response.ok)
@@ -172,7 +179,9 @@ export const payload = (s: Place, d: Options) => ({
 
 export async function searchPlaces(text: string): Promise<Place[]> {
   const q = text.trim();
-  const city = cities.find((p) =>
+  const local = districtSite(q);
+  if (local) return [local];
+  const city = otherCities.find((p) =>
     [p.name.toLowerCase(), p.name.toLowerCase().split(",")[0]].includes(
       q.toLowerCase(),
     ),

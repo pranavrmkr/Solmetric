@@ -1,6 +1,48 @@
 import { expect, test } from "@playwright/test";
 import examples from "../src/examples.json" with { type: "json" };
 
+test("Tamil Nadu district and village searches reach the roof and electricity steps", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const picker = page.getByLabel("Tamil Nadu district", { exact: true });
+  await expect(picker.locator("option:enabled")).toHaveCount(38);
+  await picker.selectOption({ label: "Nilgiris · Ooty — நீலகிரி" });
+  await expect(page.locator(".selected")).toContainText("Ooty, Tamil Nadu");
+  await picker.selectOption({ label: "Tenkasi — தென்காசி" });
+  await expect(page.locator(".selected")).toContainText("8.96003");
+  const field = page.getByLabel("Address or PIN code");
+  await field.fill("Pollachi, Tamil Nadu");
+  await field.press("Enter");
+  await expect(page.locator(".selected")).toContainText(
+    "Pollachi, Coimbatore district",
+  );
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Electricity provider")).toHaveValue("TNPDCL");
+});
+
+test("district sample uses the chosen coordinates and reuses the calculated report", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/");
+  const calls: number[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/assess"))
+      calls.push(request.postDataJSON().lat);
+  });
+  await page.getByLabel("Example city").selectOption({ label: "Madurai" });
+  await expect(page.locator(".preview h3")).toHaveText("Madurai", {
+    timeout: 65000,
+  });
+  await expect(page.locator(".bars button")).toHaveCount(12);
+  await page.getByRole("button", { name: "Open full report" }).click();
+  await expect(page.locator(".hero p")).toContainText("Madurai");
+  expect(calls).toEqual([9.919]);
+});
+
 test("search, location validation and history work on a phone", async ({
   page,
 }) => {

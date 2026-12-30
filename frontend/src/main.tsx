@@ -15,7 +15,7 @@ import "@fontsource-variable/dm-sans";
 import "./style.css";
 import {
   api,
-  cities,
+  chennai,
   defaults,
   payload,
   polygonArea,
@@ -43,7 +43,7 @@ function load(): Saved[] {
 }
 function App() {
   const [home, setHome] = useState(location.pathname !== "/assessment");
-  const [site, choose] = useState(cities[0]),
+  const [site, choose] = useState(chennai),
     [data, update] = useState(defaults),
     [outline, plot] = useState<number[][]>([]);
   const [step, go] = useState(0),
@@ -104,11 +104,11 @@ function App() {
     if (path.length) set({ area: +polygonArea(path).toFixed(1) });
     else if (outline.length) set({ area: defaults.area });
   }
-  async function calculate(place = site, options = data) {
+  async function calculate(place = site, options = data, preview?: Report) {
     wait(true);
     fail("");
     try {
-      const report = await api<Report>("assess", payload(place, options));
+      const report = preview ?? await api<Report>("assess", payload(place, options));
       choose(place);
       update(options);
       if (home) {
@@ -143,7 +143,7 @@ function App() {
   }
   function reset() {
     open(false);
-    choose(cities[0]);
+    choose(chennai);
     update(defaults);
     plot([]);
     show(undefined);
@@ -355,14 +355,27 @@ function App() {
             </p>
             <h3>Who sees the location?</h3>
             <p>
-              Search terms go to OpenStreetMap Nominatim. Avoid private details.
-              Map providers receive tile requests. The server sends rounded
-              coordinates for weather analysis. Saved reports stay on this
-              device.
+              District names are matched locally. Other search terms may go to
+              OpenStreetMap Nominatim. Avoid private details. Map providers
+              receive tile requests. The server sends rounded coordinates for
+              weather analysis. Saved reports stay on this device.
             </p>
           </>
         ) : (
           <>
+            <h3>Tamil Nadu locations</h3>
+            <p>
+              Districts start at the headquarters listed by{" "}
+              <a href="https://lokbhavan.tn.gov.in/districts-of-tamil-nadu/">
+                Tamil Nadu Lok Bhavan
+              </a>
+              . Town locations adapted from{" "}
+              <a href="https://www.geonames.org/">GeoNames</a> under{" "}
+              <a href="https://creativecommons.org/licenses/by/4.0/">
+                CC BY 4.0
+              </a>
+              . Move the pin to your building for a site estimate.
+            </p>
             <h3>Sunlight and generation</h3>
             <p>
               We use hourly 2023–2025 ERA5 weather from{" "}

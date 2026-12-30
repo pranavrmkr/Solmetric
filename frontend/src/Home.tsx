@@ -14,7 +14,12 @@ import {
   X,
 } from "lucide-react";
 import {
+  api,
+  chennai,
   cities,
+  otherCities,
+  payload,
+  type Report,
   searchPlaces,
   inStudyRegion,
   fmt,
@@ -25,6 +30,8 @@ import {
 } from "./data";
 import examples from "./examples.json";
 import { Benefits } from "./Benefits";
+import { DistrictPicker } from "./DistrictPicker";
+import { districts } from "./tamilNadu";
 import mountChapters from "../motion/moment.js";
 import { scrub, reduced } from "../motion/lib.js";
 import "../motion/moment.css";
@@ -32,7 +39,7 @@ import "./home.css";
 
 type Props = {
   onStart: (site?: Place) => void;
-  onExample: (site: Place, options: Options) => Promise<void>;
+  onExample: (site: Place, options: Options, preview?: Report) => Promise<void>;
   modal: (name: string) => void;
   busy: boolean;
   error: string;
@@ -224,7 +231,7 @@ function RoofSearch({ onStart, busy }: Pick<Props, "onStart" | "busy">) {
             {matches.map((place) => (
               <button
                 type="button"
-                key={place.name + place.lat}
+                key={place.name + place.lat + "," + place.lon}
                 onClick={() => choose(place)}
               >
                 {place.name}
@@ -244,9 +251,17 @@ function RoofSearch({ onStart, busy }: Pick<Props, "onStart" | "busy">) {
           Choose on map
           <ArrowUpRight />
         </button>
+        <DistrictPicker choose={choose} disabled={disabled} />
       </div>
     </div>
   );
+}
+
+function exampleOptions(site: Place) {
+  return {
+    ...examples.inputs,
+    provider: site.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
+  };
 }
 
 function Example({
@@ -254,27 +269,36 @@ function Example({
   busy,
   error,
 }: Pick<Props, "onExample" | "busy" | "error">) {
-  const [index, setCity] = useState(0),
-    [focus, highlight] = useState<number>();
-  const e = examples.cities[index];
-  const site = cities.find((p) => p.name.split(",")[0] === e.city)!;
-  const options = {
-    ...examples.inputs,
-    provider: site.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
-  };
-  const metrics = [
-    ["System size", fmt(e.kw, " kWp")],
-    ["Installation", money(e.investment)],
-    ["Year one savings", money(e.net)],
-    ["Payback", fmt(e.payback, " years")],
-  ];
+  const [site, setSite] = useState(chennai);
+  const options = exampleOptions(site);
+  const city = site.name.split(",")[0];
+  const snapshot = examples.cities.find((row) => row.city === city);
+  const [live, setLive] = useState<Report | null>();
+  const pending = !snapshot && live === undefined;
+  useEffect(() => {
+    if (snapshot) return;
+    const request = new AbortController();
+    const timer = setTimeout(() => {
+      api<Report>("assess", payload(site, exampleOptions(site)), request.signal)
+        .then((report) => {
+          if (!request.signal.aborted) setLive(report);
+        })
+        .catch(() => {
+          if (!request.signal.aborted) setLive(null);
+        });
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      request.abort();
+    };
+  }, [site, snapshot]);
   return (
     <section id="sample-report" className="example">
       <div className="wrap exampleLayout">
         <div>
           <h2>Sample solar report</h2>
           <p>
-            See how local weather affects solar savings across eight Indian
+            Compare all 38 Tamil Nadu district headquarters and six other Indian
             cities. Each example uses a {options.area} m² roof and{" "}
             {options.usage} kWh of electricity a month.
           </p>
@@ -283,26 +307,36 @@ function Example({
             <span className="cityChoice">
               <MapPin />
               <select
-                value={index}
+                value={site.name}
                 disabled={busy}
                 onChange={(ev) => {
-                  setCity(Number(ev.target.value));
-                  highlight(undefined);
+                  setLive(undefined);
+                  setSite(cities.find((p) => p.name === ev.target.value)!);
                 }}
               >
-                {examples.cities.map(({ city }, i) => (
-                  <option value={i} key={city}>
-                    {city}
-                  </option>
-                ))}
+                <optgroup label="Tamil Nadu · District headquarters">
+                  {districts.map(({ district, town, site }) => (
+                    <option value={site.name} key={district}>
+                      {town}
+                      {town !== district && " · " + district}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Other Indian cities">
+                  {otherCities.map(({ name }) => (
+                    <option value={name} key={name}>
+                      {name.split(",")[0]}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
               <ChevronDown />
             </span>
           </label>
           <button
             className="go"
-            disabled={busy}
-            onClick={() => onExample(site, options)}
+            disabled={busy || pending}
+            onClick={() => onExample(site, options, live ?? undefined)}
           >
             {busy ? "Calculating…" : "Open full report"}
             <ArrowRight />
@@ -310,53 +344,110 @@ function Example({
           {error && <p role="alert">{error}</p>}
         </div>
         <div className="preview" aria-live="polite">
-          <h3>
-            <Sun /> {e.city}
-          </h3>
-          <dl>
-            {metrics.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="graphHead">
-            <strong>
-              {focus === undefined
-                ? "Annual generation"
-                : months[focus] + " generation"}
-            </strong>
-            <span>
-              {fmt(focus === undefined ? e.kwh : e.monthly[focus], " kWh")}
-            </span>
-          </div>
-          <div className="bars" onMouseLeave={() => highlight(undefined)}>
-            {e.monthly.map((amount, m) => (
-              <button
-                key={m}
-                aria-label={months[m] + ": " + amount + " kWh"}
-                aria-pressed={focus === m}
-                onFocus={() => highlight(m)}
-                onMouseEnter={() => highlight(m)}
-                onClick={() => highlight(m)}
-                onBlur={() => highlight(undefined)}
-              >
-                <i style={{ height: amount / 8 + "%" }} />
-                {months[m]}
-              </button>
-            ))}
-          </div>
-          <small>
-            Based on {examples.period} Open-Meteo data, an assumed ₹
-            {options.tariff}/kWh tariff and no subsidy. Estimates vary by roof.
-          </small>
+          <ExampleChart
+            city={city}
+            key={city}
+            live={live}
+            snapshot={snapshot}
+          />
         </div>
       </div>
     </section>
   );
 }
+
+function ExampleChart({
+  city,
+  live,
+  snapshot,
+}: {
+  city: string;
+  live?: Report | null;
+  snapshot?: (typeof examples.cities)[number];
+}) {
+  const [focus, highlight] = useState<number>();
+  const e =
+    snapshot ??
+    (live && {
+      kw: live.kw,
+      investment: live.financial.investment,
+      net: live.financial.net,
+      payback: live.financial.payback,
+      kwh: Math.round(live.financial.kwh),
+      monthly: live.monthly.map(Math.round),
+    });
+  if (!e)
+    return (
+      <div role="status">
+        {live === null
+          ? "Preview unavailable for " +
+            city +
+            ". Open the full report to retry."
+          : "Calculating solar savings for " + city + "…"}
+      </div>
+    );
+  const metrics = [
+    ["System size", fmt(e.kw, " kWp")],
+    ["Installation", money(e.investment)],
+    ["Year one savings", money(e.net)],
+    ["Payback", fmt(e.payback, " years")],
+  ];
+  const scale = Math.max(800, ...e.monthly);
+  return (
+    <>
+      <h3>
+        <Sun /> {city}
+      </h3>
+      <dl>
+        {metrics.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="graphHead">
+        <strong>
+          {focus === undefined
+            ? "Annual generation"
+            : months[focus] + " generation"}
+        </strong>
+        <span>
+          {fmt(focus === undefined ? e.kwh : e.monthly[focus], " kWh")}
+        </span>
+      </div>
+      <div className="bars" onMouseLeave={() => highlight(undefined)}>
+        {e.monthly.map((amount, m) => (
+          <button
+            key={m}
+            aria-label={months[m] + ": " + amount + " kWh"}
+            aria-pressed={focus === m}
+            onFocus={() => highlight(m)}
+            onMouseEnter={() => highlight(m)}
+            onClick={() => highlight(m)}
+            onBlur={() => highlight(undefined)}
+          >
+            <i style={{ height: (amount * 100) / scale + "%" }} />
+            {months[m]}
+          </button>
+        ))}
+      </div>
+      <small>
+        Based on {examples.period} Open-Meteo data, an assumed ₹
+        {examples.inputs.tariff}/kWh tariff and no subsidy. Estimates vary by
+        roof.
+        {live &&
+          !live.air &&
+          " Air data unavailable. Dust and cleaning excluded."}
+      </small>
+    </>
+  );
+}
 const questions = [
+  [
+    "Does SolarIQ cover all of Tamil Nadu?",
+    "Yes. Choose any of the 38 districts to start at its headquarters, or search for a town or PIN code. For a village or an individual building, move the pin to your roof. Estimates use regional weather at the selected coordinates.",
+  ],
   [
     "Is SolarIQ free to use?",
     "Yes. Check a roof and download a PDF without creating an account. SolarIQ is independent of solar installers.",
