@@ -221,10 +221,17 @@ export function download(
         "Annual tariff growth / discount rate",
         d.growth + "% / " + d.discount + "%",
       ],
-      [
-        "Loan share / interest / duration",
-        d.loan + "% / " + d.interest + "% / " + d.term + " years",
-      ],
+      d.scheme_loan
+        ? [
+            "PM Surya Ghar loan",
+            r.kw <= 3
+              ? inr(f.investment - f.equity) + " at 5.75% / 10 years"
+              : "Cash above 3 kWp",
+          ]
+        : [
+            "Loan share / interest / duration",
+            d.loan + "% / " + d.interest + "% / " + d.term + " years",
+          ],
       [
         "Equity / discounted payback",
         inr(f.equity) + " / " + fmt(f.discounted, " years"),
@@ -340,6 +347,13 @@ export function download(
             " and NPV is " +
             inr(r.withoutSubsidy.npv) +
             ". "
+          : "") +
+        (d.subsidy
+          ? "PM Surya Ghar " +
+            (d.property === "Housing society"
+              ? "common facilities"
+              : "household") +
+            (d.special_category ? ", special category. " : ". ")
           : "") +
         "Check subsidy eligibility, roof layout and written quotes before deciding.",
       248,

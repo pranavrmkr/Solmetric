@@ -21,9 +21,29 @@ Use energy charges alone or enter kWh. Demand is constant across six two-month b
 
 Production follows the 2023–25 mean seasonal profile. Only avoided import charges escalate. Custom export agreements use flat credits without network fees or banking.
 
-## Conditional household assistance
+## PM Surya Ghar assistance across India
 
-Both options start off. Budget checks use the gross price. Cash flows assume assistance at installation for comparison and cap total support at system cost. Actual payment follows approval. Allow for the full upfront cost.
+[MNRE’s 18 December 2026 notice](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351419) reported a pause in new direct applications. Check the [national portal](https://www.pmsuryaghar.gov.in/) for slots. The [household](assistance.png) and [housing society](society.png) questions cover an active application, a new grid-connected system with no previous rooftop assistance and a registered vendor using domestic cells and modules. Unknown answers leave assistance off. Solmetric does not verify applications with the government.
 
-- [MNRE PM Surya Ghar guidelines, pp. 8–10](https://mnre.gov.in/static/uploads/2025/07/5307df6a2e5fa7bdf8a5efa80a5ab29c.pdf) give standard individual households ₹30,000/kWp through 2 kWp plus ₹18,000/kWp for the next kWp. A 2.5 kWp system gets ₹69,000 under these assumptions. The cap is ₹78,000. Verify domestic cells and modules, registered vendor, commissioning and no prior assistance. Shared facilities, expansions and special-category rates are outside scope.
-- [Tamil Nadu G.O. 102, pp. 2–3](https://cms.tn.gov.in/cms_migrated/document/GO/ed_e_102_2026.pdf) covers one lakh consumers registering from 5 August 2026. Check availability, TEDA vendor eligibility, ALMM listing, domestic sourcing, net metering, commissioning and central disbursal with the [state portal](https://www.tnebltd.gov.in/usrp/index.xhtml). The estimate adds ₹5,000 through 1 kW, ₹10,000 above 1 through 2 kW or ₹22,000 from 3 through 10 kW. The order leaves the interval above 2 and below 3 unspecified. Solmetric counts zero state support there pending clarification.
+[MNRE’s guidelines, pp. 8–10](https://mnre.gov.in/static/uploads/2025/07/5307df6a2e5fa7bdf8a5efa80a5ab29c.pdf) distinguish individual homes and dedicated shared facilities. Assistance scales with fractional kWp and is capped at the installation price.
+
+| Eligible capacity | Standard rate | Special category |
+| --- | ---: | ---: |
+| Home, first 2 kWp | ₹30,000/kWp | ₹33,000/kWp |
+| Home, next 1 kWp | ₹18,000/kWp | ₹19,800/kWp |
+| Maximum per home | ₹78,000 | ₹85,800 |
+| Society common facilities | ₹18,000/kWp | ₹19,800/kWp |
+
+Special rates apply in the North East including Sikkim, Uttarakhand, Himachal Pradesh, Jammu and Kashmir, Ladakh, Andaman and Nicobar Islands and Lakshadweep. TNPDCL uses standard rates. Elsewhere select the category explicitly.
+
+For shared facilities, deduct individual installations from the lower of 500 kWp or 3 kWp per home. For example, two homes with 5 kWp installed leave 1 kWp eligible. Use the dedicated common meter’s tariff. The calculator itself tests designs up to 100 kWp. Commercial customers, capacity extensions and utility-led allocations require separate assessment.
+
+## Tamil Nadu top-up
+
+[Tamil Nadu G.O. 102, pp. 2–3](https://cms.tn.gov.in/cms_migrated/document/GO/ed_e_102_2026.pdf) covers one lakh consumers registering from 5 August 2026. Check availability, TEDA vendor eligibility, ALMM listing, domestic sourcing, net metering, commissioning and central disbursal with the [state portal](https://www.tnebltd.gov.in/usrp/index.xhtml). The estimate adds ₹5,000 through 1 kW, ₹10,000 above 1 through 2 kW or ₹22,000 from 3 through 10 kW. The order leaves the interval above 2 and below 3 unspecified. Solmetric counts zero state support there pending clarification.
+
+## Financing and payment timing
+
+Budget checks use the gross price. Cash flows apply assistance at installation for comparison. Actual payment follows approval, inspection and commissioning. Plan for that delay.
+
+The optional household loan models [MNRE’s July 2026 illustration](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2290407) of 5.75% over ten years through 3 kWp, the [public bank model loan limit](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2175815) of ₹2 lakh and a [10% contribution](https://bankofbaroda.bank.in/loans/other-loans/pm-suryaghar-yojana-standalone). Solmetric finances 90% of the net installation price up to that limit. Cleaning equipment and systems above 3 kWp are self-funded in this scenario. The model groups 120 monthly repayments into ten annual totals, assumes a constant rate and omits fees and any moratorium. The no-grant comparison keeps the same loan assumptions. Actual bank terms and approval can differ.

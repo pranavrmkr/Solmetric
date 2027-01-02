@@ -286,14 +286,10 @@ export function BeforeDecision({ item }: { item: Saved }) {
               !d.sanctioned_load &&
               "Sanctioned load unknown. Verify the connection limit. "}
           </p>
-          {d.subsidy && r.centralSupport !== undefined && (
+          {d.tn_subsidy && !r.stateSupport && (
             <p>
-              Assumed central support {money(r.centralSupport)} and Tamil Nadu
-              support {money(r.stateSupport ?? 0)}.{" "}
-              {d.tn_subsidy &&
-                !r.stateSupport &&
-                "No state amount modelled at this size. "}
-              Allow for the full price before payment.
+              No Tamil Nadu top-up is counted at this size or when the central
+              payment covers the price.
             </p>
           )}
           <p>
@@ -303,7 +299,7 @@ export function BeforeDecision({ item }: { item: Saved }) {
           </p>
           <p className="links">
             <a href="https://www.pmsuryaghar.gov.in/">PM Surya Ghar portal</a>
-            <a href="https://mnre.gov.in/static/uploads/2025/07/f33438b00a6b6ef9609cd33aae52ba60.pdf">
+            <a href="https://mnre.gov.in/static/uploads/2025/07/5307df6a2e5fa7bdf8a5efa80a5ab29c.pdf">
               MNRE scheme guidance
             </a>
             {d.provider === "TNPDCL" && (

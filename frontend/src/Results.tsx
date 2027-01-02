@@ -181,6 +181,38 @@ export function Results({ item, edit, save }: Props) {
           </div>
         ))}
       </div>
+      {d.subsidy && r.centralSupport !== undefined && (
+        <div className="hint assistanceSummary">
+          <strong>
+            Installation after assistance · {money(d.cost * r.kw - r.subsidy)}
+          </strong>
+          <div>
+            {money(d.cost * r.kw)} estimated installation cost less{" "}
+            {money(r.centralSupport)} PM Surya Ghar
+            {d.special_category ? " (special category)" : ""}
+            {d.property === "Housing society" ? " for common facilities" : ""}
+            {d.tn_subsidy && (
+              <> and {money(r.stateSupport ?? 0)} Tamil Nadu assistance</>
+            )}
+            . Cleaning equipment is separate. Confirm approval before relying on
+            these amounts.
+          </div>
+          {d.scheme_loan && (
+            <div>
+              {r.kw <= 3 ? (
+                <>
+                  Estimated loan {money(base.investment - base.equity)} ·{" "}
+                  {money((base.loanPayment ?? 0) / 12)} per month for 10 years
+                  at 5.75%. Estimated own funds after support{" "}
+                  {money(base.equity)}.
+                </>
+              ) : (
+                "This size exceeds 3 kWp. The estimate uses cash without a scheme loan."
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {reversed && (
         <p className="notice">
           <strong>Recommendation changes at {stress.percent}% self-use.</strong>{" "}

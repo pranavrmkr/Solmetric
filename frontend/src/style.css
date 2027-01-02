@@ -655,6 +655,24 @@ label > input:not([type="checkbox"]) {
 .form h3 {
   margin-top: 28px;
 }
+.assistance .check {
+  margin: 18px 0 4px;
+  font-weight: 650;
+}
+.assistance .check + p {
+  margin: 0 0 12px 26px;
+  font-size: 14px;
+}
+.assistance .hint strong,
+.assistanceSummary strong {
+  color: var(--green);
+}
+.assistanceSummary {
+  margin: 18px 0;
+}
+.assistanceSummary div {
+  margin-top: 5px;
+}
 @media (max-width: 800px) {
   .location .roofConfirm,
   .location .approx {

@@ -145,6 +145,8 @@ export function Quotes({ item }: { item: Saved }) {
                     ],
                     ["Cleaning plan", r.cleaning ?? "Excluded"],
                     ["Including cleaning setup", money(r.investment)],
+                    ["Own funds after support", money(r.equity)],
+                    ["Year one loan payments", money(r.loanPayment ?? 0)],
                     ["Year one net", money(r.net)],
                     ["Payback", fmt(r.payback, " years")],
                     ["25-year NPV", money(r.npv)],

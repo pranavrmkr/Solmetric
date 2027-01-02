@@ -27,7 +27,7 @@ On macOS or Linux substitute `.venv/bin/python` for `.venv/Scripts/python`. Open
 
 1. Start at `/` with a city or PIN code, use device location, or select **Choose on map**. The [assessment](http://127.0.0.1:5173/assessment) also accepts streets and coordinate pairs. The initial marker defaults to Chennai city centre. Tap the map or drag the pin to refine it.
 2. Draw the roof or enter usable area in m² or ft². Subtract obstructions and check the marker.
-3. Set budget, panel direction and water constraints. Select one or two months and enter total units or energy charges without taxes and fixed charges. Check the monthly conversion, rates and export arrangement. Tamil guidance is available on the property and electricity steps.
+3. Set budget, panel direction and water constraints. Select one or two months and enter total units or energy charges without taxes and fixed charges. Check the monthly conversion, rates and export arrangement. To include PM Surya Ghar assistance, answer the optional application, connection and vendor questions. Housing societies should select **Housing society** and use their common meter bill.
 4. Run the assessment. Compare daytime use, production scenarios, nearby sizes and two installer offers. Check **Before you decide** for year-one cash flows. Saved reports retain precise location and inputs in local browser storage. Delete them on shared devices.
 
 **Sharing and privacy.** Preview the location before downloading. The PDF uses locality or city when available, otherwise it withholds location. Enable precise coordinates for a single export. Street addresses, quote text and meter data stay out of the PDF. Recalculate older reports to see new comparisons.
@@ -38,7 +38,7 @@ On macOS or Linux substitute `.venv/bin/python` for `.venv/Scripts/python`. Open
 
 Choose **Tamil Nadu districts** on the homepage or map to start at any of the 38 district headquarters. Search in Tamil or English, including names like `திருச்சி`, `Trichy` and `Tuticorin`. Kanyakumari town and Kanyakumari district (Nagercoil) have separate starting points.
 
-For towns and villages, enter an English name with the state, such as `Pollachi, TN`. Add a district to distinguish similar names, for example `Sivagiri, Erode, Tamil Nadu`. The [local directory](documentation/models.md) covers 39,997 place records. If a name is missing, use GPS, coordinates or the map. Move the marker to the actual roof before calculating.
+For towns and villages, enter an English name with the state, such as `Pollachi, TN`. Add a district to distinguish similar names, for example `Sivagiri, Erode, Tamil Nadu`. The [local directory](documentation/models.md) covers 39,997 place records. If a name is missing, use GPS, coordinates or the map. Scroll over the map to zoom toward your pointer, pinch on touchscreens or use the zoom buttons. Move the marker to the actual roof before calculating.
 
 ## Storage and providers
 

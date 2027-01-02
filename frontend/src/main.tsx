@@ -139,7 +139,7 @@ function App() {
           p.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
           old.property,
         ),
-        ui: { ...old.ui, confirmed: false },
+        ui: { ...old.ui, confirmed: false, scheme: undefined },
       }));
   }
   function measure(path: number[][]) {
@@ -310,7 +310,11 @@ function App() {
                   <Results
                     key={JSON.stringify([result.site, result.data])}
                     item={result}
-                    edit={() => move(2)}
+                    edit={() => {
+                      if (data.subsidy && !data.ui?.scheme)
+                        set({ subsidy: false, tn_subsidy: false });
+                      move(2);
+                    }}
                     save={() => {
                       persist([result, ...reports.filter((x) => x !== result)]);
                       modal("Saved reports");
@@ -386,10 +390,10 @@ function App() {
           <>
             <h3>How do I measure my roof?</h3>
             <p>
-              Search a street, city, PIN or latitude and longitude in India. Use
-              the map controls to zoom in. Choose Draw rooftop and tap each
-              corner in order, then confirm the area. You can also enter square
-              metres under Property.
+              Search a street, city, PIN or latitude and longitude in India.
+              Scroll over the map, pinch or use the zoom buttons. Choose Draw
+              rooftop and tap each corner in order, then confirm the area. You
+              can also enter square metres under Property.
             </p>
             <h3>What should I have ready?</h3>
             <p>

@@ -7,6 +7,7 @@ import {
   type FormProps,
   type Options,
 } from "./data";
+import { Support } from "./Support";
 import { TariffGuide } from "./TariffGuide";
 import { IntervalImport } from "./IntervalImport";
 
@@ -80,7 +81,6 @@ export function Inputs({
         onChange={(e) =>
           set({
             [key]: e.target.checked,
-            ...(key === "subsidy" ? { tn_subsidy: false } : {}),
           })
         }
       />
@@ -98,7 +98,7 @@ export function Inputs({
             ...(key === "property"
               ? {
                   ...utilityDefaults(d.provider, e.target.value),
-                  ui: { ...ui, confirmed: false },
+                  ui: { ...ui, confirmed: false, scheme: undefined },
                 }
               : {}),
           })
@@ -138,6 +138,7 @@ export function Inputs({
               {select("property", "Property type", [
                 "Residential",
                 "Commercial",
+                "Housing society",
               ])}
               <div className="areaEntry">
                 <label htmlFor="area">Usable roof area</label>
@@ -195,13 +196,6 @@ export function Inputs({
               and 9 m² of deep shade leaves 42 m². Enter only the remaining
               area. Apply shade loss to those panels only.
             </p>
-            <details lang="ta">
-              <summary>தமிழில் உதவி</summary>
-              <p>
-                தண்ணீர்த் தொட்டி, படிக்கட்டு மற்றும் நிழல் படும் பகுதிகளை நீக்கி, சூரிய
-                மின்தகடுகள் அமைக்கக்கூடிய பரப்பளவை மட்டும் உள்ளிடுங்கள்.
-              </p>
-            </details>
             <details>
               <summary>Water and maintenance</summary>
               <div className="fields">
@@ -238,15 +232,6 @@ export function Inputs({
               Enter the total from one bill. For rupees, use energy charges
               only. Leave out fixed charges and taxes.
             </p>
-            <details lang="ta">
-              <summary>தமிழில் உதவி</summary>
-              <p>
-                இரண்டு மாத மின் கட்டணப் பட்டியலுக்கு “2 months” என்பதைத் தேர்ந்தெடுத்து
-                மொத்த யூனிட்டுகளை உள்ளிடுங்கள். பகலில் உற்பத்தியாகும் மின்சாரத்தில் உடனே
-                வீட்டில் பயன்படுத்தும் பங்கையே சுய பயன்பாடு என்கிறோம். தெரியாவிட்டால் “I’m
-                unsure” என்பதைத் தேர்ந்தெடுக்கவும்.
-              </p>
-            </details>
             <div className="fields">
               <label>
                 Estimate usage from
@@ -313,6 +298,13 @@ export function Inputs({
             </div>
             <IntervalImport />
             <h3>Rates and export arrangement</h3>
+            {d.property === "Housing society" && (
+              <p>
+                Use the dedicated common meter’s usage, import rate and export
+                agreement. Replace the illustrative rates below with your
+                society’s rates.
+              </p>
+            )}
             <div className="fields">
               <label>
                 Electricity provider
@@ -324,12 +316,12 @@ export function Inputs({
                   onChange={(e) =>
                     set({
                       ...utilityDefaults(e.target.value, d.property),
-                      ui: { ...ui, confirmed: false },
+                      ui: { ...ui, confirmed: false, scheme: undefined },
                     })
                   }
                 />
               </label>
-              {d.provider === "TNPDCL" && (
+              {d.provider === "TNPDCL" && d.property !== "Housing society" && (
                 <label>
                   Import tariff
                   <select
@@ -350,7 +342,7 @@ export function Inputs({
                 </label>
               )}
               {!d.slabs && num("tariff", "Import rate", 0.1, 100, "₹/kWh")}
-              {d.provider === "TNPDCL" && (
+              {d.provider === "TNPDCL" && d.property !== "Housing society" && (
                 <>
                   <label>
                     Solar billing arrangement
@@ -387,7 +379,7 @@ export function Inputs({
               <strong>Import · {importLabel}</strong>
               <br />
               Export · {exportLabel}
-              <TariffGuide data={d} />
+              {d.property !== "Housing society" && <TariffGuide data={d} />}
               {(!d.slabs || !d.metering || d.metering === "custom") && (
                 <div className="fields">
                   <label>
@@ -433,62 +425,7 @@ export function Inputs({
                 </small>
               )}
             </div>
-            {home && (
-              <>
-                <h3>Household solar assistance</h3>
-                <p>
-                  For a new grid-connected home with no prior assistance,
-                  registered vendor and Indian-made cells and modules. Confirm
-                  registration, inspection and commissioning on the{" "}
-                  <a href="https://www.pmsuryaghar.gov.in/">national portal</a>.
-                  Approval and payment are separate from installation.
-                </p>
-                {check("subsidy", "Model PM Surya Ghar subsidy if eligible")}
-                {d.subsidy && (
-                  <div className="hint">
-                    Standard central assistance · ₹30,000/kWp for the first 2
-                    kWp and ₹18,000 for the next kWp, up to ₹78,000.
-                    Special-category rates, expansions and shared facilities are
-                    outside this estimate.
-                    {d.provider === "TNPDCL" &&
-                      (d.metering === "net" ? (
-                        <>
-                          <p>
-                            For the{" "}
-                            <a href="https://cms.tn.gov.in/cms_migrated/document/GO/ed_e_102_2026.pdf">
-                              Tamil Nadu top-up
-                            </a>
-                            , check registration from 5 August 2026, the 1 lakh
-                            household limit, vendor eligibility and central
-                            payment with the{" "}
-                            <a href="https://www.tnebltd.gov.in/usrp/index.xhtml">
-                              state portal
-                            </a>
-                            .
-                          </p>
-                          {check(
-                            "tn_subsidy",
-                            "Assume these Tamil Nadu eligibility conditions are met",
-                          )}
-                          {d.tn_subsidy && (
-                            <p>
-                              Up to 1 kW · ₹5,000. Above 1 through 2 kW ·
-                              ₹10,000. From 3 through 10 kW · ₹22,000. The order
-                              leaves a gap between 2 and 3 kW. We count no state
-                              assistance there or above 10 kW.
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <p>
-                          State assistance is modelled only for domestic net
-                          metering.
-                        </p>
-                      ))}
-                  </div>
-                )}
-              </>
-            )}
+            <Support data={d} set={set} />
             <h3>How much solar will you use directly?</h3>
             <p>
               This is the share of solar output used as it’s generated. Your
@@ -556,9 +493,13 @@ export function Inputs({
                 {num("growth", "Annual tariff growth", 0, 20, "%")}
                 {num("discount", "Discount rate", 0, 30, "%")}
                 {num("degradation", "Annual output decline", 0, 5, "%")}
-                {num("loan", "Loan share", 0, 90, "%")}
-                {num("interest", "Annual interest", 0, 40, "%")}
-                {num("term", "Loan term", 1, 25, "years")}
+                {!d.scheme_loan && (
+                  <>
+                    {num("loan", "Loan share", 0, 90, "%")}
+                    {num("interest", "Annual interest", 0, 40, "%")}
+                    {num("term", "Loan term", 1, 25, "years")}
+                  </>
+                )}
                 {num("carbon", "Avoided grid emissions factor", 0, 2, "kg/kWh")}
               </div>
             </details>

@@ -26,12 +26,31 @@ test("a sharing copy protects the roof and two installer quotes use one househol
   await expect(page.getByLabel("Import tariff")).toHaveValue("tn");
   await expect(page.getByLabel("Solar billing arrangement")).toHaveValue("net");
   await page.getByLabel("Sanctioned load").fill("4");
-  await page.getByLabel(/Model PM Surya/).check();
-  await page.getByLabel(/Assume these Tamil Nadu/).check();
+  await expect(page.getByText("Full installation price")).toBeVisible();
+  await page.getByLabel(/active application/).selectOption("yes");
+  await page.getByLabel(/new grid-connected home/).selectOption("yes");
+  await page.getByLabel(/registered vendor/).selectOption("yes");
+  await page.getByLabel(/Include the Tamil Nadu/).check();
+  await page.getByLabel(/Model a PM Surya/).check();
+  await page
+    .locator(".assistance")
+    .screenshot({ path: "../.local/scheme-mobile.png" });
+  await page.getByLabel(/registered vendor/).selectOption("no");
+  await expect(page.getByText("Full installation price")).toBeVisible();
+  await page.getByLabel(/registered vendor/).selectOption("yes");
+  await expect(page.getByLabel(/Include the Tamil Nadu/)).not.toBeChecked();
+  await page.getByLabel(/Include the Tamil Nadu/).check();
+  await page.getByLabel(/Model a PM Surya/).check();
   await page.getByRole("button", { name: "Run assessment" }).click();
   await expect(
     page.getByText("Same system with and without support"),
   ).toBeVisible({ timeout: 65000 });
+  await expect(page.locator(".assistanceSummary")).toContainText(
+    "Installation after assistance",
+  );
+  await expect(page.locator(".assistanceSummary")).toContainText(
+    "Estimated loan",
+  );
   for (const precise of [true, false]) {
     await page.getByRole("button", { name: "Download PDF" }).click();
     const check = page.getByLabel("Include precise roof coordinates");
@@ -49,6 +68,7 @@ test("a sharing copy protects the roof and two installer quotes use one househol
     expect(text.includes("80.27070")).toBe(precise);
     expect(text).not.toContain("Weather grid");
     expect(text).toContain("Network fees");
+    expect(text).toContain("PM Surya Ghar loan");
     expect(text).toContain("Net metering");
   }
   await page.getByRole("button", { name: "Installer quotes" }).click();
@@ -192,6 +212,59 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
     timeout: 15000,
   });
 });
+test("scrolling over the map zooms both ways without a click", async ({
+  page,
+}) => {
+  await page.goto("/assessment");
+  const tiles = page.locator(".tiles");
+  const box = (await tiles.boundingBox())!;
+  await tiles.hover({ position: { x: box.width / 2 - 80, y: box.height / 2 } });
+  // The pin moves away from the cursor when zooming in, even without tile imagery.
+  const pinX = () =>
+    tiles.locator(".pin").evaluate((el) => el.getBoundingClientRect().x);
+  const start = await pinX();
+  await page.mouse.wheel(0, -100);
+  await expect.poll(pinX).toBeGreaterThan(start + 25);
+  await expect(tiles.locator(".leaflet-map-pane")).not.toHaveClass(
+    /leaflet-zoom-anim/,
+  );
+  await page.mouse.wheel(0, 100);
+  await expect
+    .poll(async () => Math.abs((await pinX()) - start))
+    .toBeLessThan(3);
+});
+
+test("common facilities use their own rates and exclude prior resident capacity", async ({
+  page,
+}) => {
+  await page.goto("/assessment");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator('details[lang="ta"]')).toHaveCount(0);
+  await page.getByLabel("Property type").selectOption("Housing society");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator('details[lang="ta"]')).toHaveCount(0);
+  await expect(page.getByLabel("Import rate")).toBeVisible();
+  await page.getByLabel(/active application/).selectOption("yes");
+  await page.getByLabel(/dedicated common/).selectOption("yes");
+  await page.getByLabel(/registered vendor/).selectOption("yes");
+  await page.getByLabel(/How many homes/).fill("2");
+  await page.getByLabel(/Individual solar/).fill("6");
+  await expect(page.locator(".assistance")).toContainText(
+    "already use the full",
+  );
+  await page.getByLabel(/Individual solar/).fill("5");
+  await expect(page.locator(".assistance")).toContainText(
+    "1 kWp of remaining allowance",
+  );
+  await page
+    .locator(".assistance")
+    .screenshot({ path: "../.local/scheme.png" });
+  await page.getByRole("button", { name: "Run assessment" }).click();
+  await expect(page.locator(".assistanceSummary")).toContainText("₹18,000", {
+    timeout: 20000,
+  });
+});
+
 test("measure the roof and adjust its area", async ({ page }) => {
   await page.goto("/assessment");
   await page.getByText("Draw rooftop").click();

@@ -474,7 +474,7 @@ const questions = [
   ],
   [
     "Does the estimate include subsidies?",
-    "The default calculation excludes subsidies. Eligible households can model PM Surya Ghar assistance in the Electricity step. Verify eligibility before you commit to a purchase.",
+    "By default, you see the full cost. Answer the optional PM Surya Ghar questions in Electricity to compare prices for a household or housing society with and without assistance. Confirm eligibility on the national portal.",
   ],
   [
     "How accurate are the estimates?",

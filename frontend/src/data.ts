@@ -53,7 +53,16 @@ export const defaults = {
   approved: false,
   carbon: 0.7,
 };
+export type SchemeAnswers = {
+  application?: string;
+  connection?: string;
+  procurement?: string;
+  region?: string;
+  homes?: string;
+  residentKw?: string;
+};
 export type Draft = {
+  scheme?: SchemeAnswers;
   months?: number;
   inactive?: number;
   inactiveEdited?: boolean;
@@ -73,10 +82,14 @@ export type Options = typeof defaults & {
   metering?: "net" | "feed_in" | "custom";
   sanctioned_load?: number;
   tn_subsidy?: boolean;
+  special_category?: boolean;
+  society_homes?: number;
+  resident_kw?: number;
+  scheme_loan?: boolean;
 };
 
 export function utilityDefaults(provider: string, property: string) {
-  const tn = provider === "TNPDCL";
+  const tn = provider === "TNPDCL" && property !== "Housing society";
   return {
     provider,
     slabs: tn,
@@ -84,6 +97,10 @@ export function utilityDefaults(provider: string, property: string) {
     sanctioned_load: 0,
     tn_subsidy: false,
     subsidy: false,
+    special_category: false,
+    society_homes: 0,
+    resident_kw: 0,
+    scheme_loan: false,
   } satisfies Partial<Options>;
 }
 export type FormProps = {
@@ -233,6 +250,7 @@ export async function api<T>(
 }
 export const payload = (s: Place, { ui, ...d }: Options) => ({
   ...d,
+  loan: d.scheme_loan ? 0 : d.loan,
   usage: d.usage / (ui?.months ?? 1),
   lat: s.lat,
   lon: s.lon,
