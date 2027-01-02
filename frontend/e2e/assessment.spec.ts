@@ -1,6 +1,33 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+test("phones show the roof pin and group report actions below the estimate", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Choose on map" }).click();
+  await expect(page.locator(".tiles .pin")).toBeInViewport({ ratio: 1 });
+  await page.goBack();
+  await page.getByRole("button", { name: "Open full report" }).click();
+  await expect(page.locator(".metrics")).toBeVisible({ timeout: 65000 });
+  for (const width of [320, 390, 540, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    const metrics = await page.locator(".metrics").boundingBox();
+    const actions = await page
+      .locator(".tools button")
+      .evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().top),
+      );
+    expect(actions).toHaveLength(3);
+    expect(new Set(actions).size).toBe(1);
+    expect(actions[0]).toBeGreaterThanOrEqual(metrics!.y + metrics!.height);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});
+
 test("a sharing copy protects the roof and two installer quotes use one household", async ({
   page,
 }) => {

@@ -264,7 +264,7 @@ function App() {
             </div>
           </header>
           <main id="workspace">
-            <div className={"hero " + (step === 3 ? "compact" : "")} data-enter>
+            <div className="hero">
               <div className="wrap">
                 <h1>
                   {step === 3
@@ -276,7 +276,7 @@ function App() {
                 <p>
                   {step === 3
                     ? site.name
-                    : "Estimate solar potential, savings and maintenance for your roof."}
+                    : "Estimate output, savings and upkeep"}
                 </p>
               </div>
             </div>

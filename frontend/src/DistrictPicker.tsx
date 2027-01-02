@@ -11,7 +11,9 @@ export function DistrictPicker({
 }) {
   return (
     <label className="districtPicker">
-      Tamil Nadu districts <ChevronDown size={16} aria-hidden="true" />
+      <span className="fullLabel">Tamil Nadu districts</span>
+      <span className="shortLabel">TN districts</span>
+      <ChevronDown aria-hidden="true" />
       <select
         aria-label="Tamil Nadu district"
         disabled={disabled}

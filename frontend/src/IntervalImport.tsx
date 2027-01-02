@@ -45,7 +45,7 @@ export function IntervalImport() {
   const [status, show] = useState("");
   return (
     <details>
-      <summary>Check daytime demand from a meter CSV</summary>
+      <summary>Check daytime use from a CSV</summary>
       <p>
         Use complete days in local time with 15, 30 or 60 minute intervals.
         Start with <code>timestamp,kWh</code>, then rows like{" "}

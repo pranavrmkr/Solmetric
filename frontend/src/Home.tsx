@@ -6,6 +6,7 @@ import {
   ChevronDown,
   FolderOpen,
   LocateFixed,
+  Map as MapIcon,
   MapPin,
   Menu,
   Minus,
@@ -210,6 +211,7 @@ function RoofSearch({ onStart, busy }: Pick<Props, "onStart" | "busy">) {
           <input
             aria-label="City or PIN code"
             id="city"
+            aria-describedby="city-privacy"
             autoComplete="off"
             maxLength={180}
             disabled={disabled}
@@ -242,21 +244,30 @@ function RoofSearch({ onStart, busy }: Pick<Props, "onStart" | "busy">) {
         )}
       </form>
       {message && <p role="alert">{message}</p>}
-      <small className="privacy">
-        Online searches may go to OpenStreetMap. Leave out personal details.
-      </small>
       <div className="alternates">
-        <button onClick={locate} disabled={disabled}>
+        <button
+          onClick={locate}
+          disabled={disabled}
+          aria-label="Use my location"
+        >
           <LocateFixed />
-          Use my location
+          <span className="fullLabel">Use my location</span>
+          <span className="shortLabel">My location</span>
         </button>
-        <span aria-hidden="true" />
-        <button onClick={() => onStart()} disabled={disabled}>
-          Choose on map
-          <ArrowUpRight />
+        <button
+          onClick={() => onStart()}
+          disabled={disabled}
+          aria-label="Choose on map"
+        >
+          <MapIcon />
+          <span className="fullLabel">Choose on map</span>
+          <span className="shortLabel">Map</span>
         </button>
         <DistrictPicker choose={choose} disabled={disabled} />
       </div>
+      <small id="city-privacy" className="privacy">
+        Searches may go to OpenStreetMap. Omit personal details.
+      </small>
     </div>
   );
 }
@@ -375,7 +386,9 @@ function ExampleChart({
   live?: Report | null;
   snapshot?: (typeof examples.cities)[number];
 }) {
-  const [focus, highlight] = useState<number>();
+  const [selected, selectMonth] = useState<number>();
+  const [hovered, hoverMonth] = useState<number>();
+  const focus = hovered ?? selected;
   const e =
     snapshot ??
     (live && {
@@ -399,10 +412,12 @@ function ExampleChart({
   const metrics = [
     ["System size", fmt(e.kw, " kWp")],
     ["Installation", money(e.investment)],
-    ["Year one savings", money(e.net)],
+    ["Year one net savings", money(e.net)],
     ["Payback", fmt(e.payback, " years")],
   ];
-  const scale = Math.max(800, ...e.monthly);
+  // Three equal intervals, rounded up to the next 25 kWh per interval.
+  const step = Math.max(1, Math.ceil(Math.max(...e.monthly) / 75)) * 25;
+  const scale = 3 * step;
   return (
     <>
       <h3>
@@ -426,21 +441,36 @@ function ExampleChart({
           {fmt(focus === undefined ? e.kwh : e.monthly[focus], " kWh")}
         </span>
       </div>
-      <div className="bars" onMouseLeave={() => highlight(undefined)}>
-        {e.monthly.map((amount, m) => (
-          <button
-            key={m}
-            aria-label={months[m] + ": " + amount + " kWh"}
-            aria-pressed={focus === m}
-            onFocus={() => highlight(m)}
-            onMouseEnter={() => highlight(m)}
-            onClick={() => highlight(m)}
-            onBlur={() => highlight(undefined)}
-          >
-            <i style={{ height: (amount * 100) / scale + "%" }} />
-            {months[m]}
-          </button>
-        ))}
+      <div className="generationPlot">
+        <div className="scale" aria-hidden="true">
+          {[scale, 2 * step, step, 0].map((tick) => (
+            <span key={tick}>{tick}</span>
+          ))}
+        </div>
+        <div
+          className="bars"
+          role="group"
+          aria-label="Monthly generation in kWh"
+          onMouseLeave={() => hoverMonth(undefined)}
+        >
+          {e.monthly.map((amount, m) => (
+            <button
+              key={m}
+              aria-label={months[m] + ": " + amount + " kWh"}
+              aria-pressed={focus === m}
+              onFocus={() => {
+                hoverMonth(undefined);
+                selectMonth(m);
+              }}
+              onMouseEnter={() => hoverMonth(m)}
+              onClick={() => selectMonth(m)}
+              onBlur={() => selectMonth(undefined)}
+            >
+              <i style={{ height: (amount * 100) / scale + "%" }} />
+              <span>{months[m]}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <small>
         Based on {examples.period} Open-Meteo data,{" "}
@@ -563,18 +593,15 @@ export function Home(props: Props) {
             </picture>
             <div className="wrap">
               <div className="hero-text">
-                <div className="kicker">
-                  <Sun aria-hidden="true" />
-                  Solar planning for India
-                </div>
+                <div className="kicker">Solar planning for India</div>
                 <h1>
                   Is rooftop solar
                   <br />
                   <span>worth it for you?</span>
                 </h1>
                 <p>
-                  Estimate your electricity savings, installation cost and
-                  payback period with a free, independent solar assessment.
+                  Use your roof and electricity bill to estimate installation
+                  costs, yearly savings and payback. Free and independent.
                 </p>
                 <RoofSearch {...props} />
               </div>

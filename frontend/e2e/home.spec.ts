@@ -106,6 +106,28 @@ test("a phone can switch to the map when device location is denied", async ({
   await expect(page.getByText("Draw rooftop")).toBeVisible();
 });
 
+test("the monthly preview follows keyboard focus and restores the annual total", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const chart = page.getByRole("group", { name: "Monthly generation in kWh" });
+  const january = chart.getByRole("button", { name: /Jan:/ });
+  const february = chart.getByRole("button", { name: /Feb:/ });
+  const heading = page.locator(".graphHead");
+  await expect(heading).toContainText("Annual generation");
+  await january.focus();
+  await expect(january).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Tab");
+  await expect(february).toHaveAttribute("aria-pressed", "true");
+  await expect(heading).toContainText("Feb generation");
+  await expect(heading).toContainText(
+    examples.cities.find((c) => c.city === "Chennai")!.monthly[1] + " kWh",
+  );
+  await page.getByLabel("Example city").focus();
+  await expect(heading).toContainText("Annual generation");
+});
+
 test("homepage fits common device widths", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("Solmetric · Rooftop solar planner for India");

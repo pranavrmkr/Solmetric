@@ -132,7 +132,7 @@ export function Inputs({
                 ? "Your outline covers about " +
                   measured +
                   " m². Adjust for obstructions and setbacks."
-                : "Enter usable space after allowing for obstructions. All preset values are editable assumptions."}
+                : "Exclude tanks, stairs and other obstructions. You can change all preset assumptions."}
             </p>
             <div className="fields">
               {select("property", "Property type", [
@@ -229,8 +229,8 @@ export function Inputs({
           <>
             <h2>Electricity and costs</h2>
             <p>
-              Enter the total from one bill. For rupees, use energy charges
-              only. Leave out fixed charges and taxes.
+              Enter the units or energy charges from one bill. Exclude fixed
+              charges and taxes.
             </p>
             <div className="fields">
               <label>

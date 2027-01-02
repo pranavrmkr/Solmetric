@@ -1,7 +1,7 @@
 /*
   pinned-chapters - one section holds on screen while the visitor scrolls through its three (2 to 4)
-  steps: the step in hand opens its two lines at the left, the one visual at the right changes to that
-  step's picture or screen with a short crossfade and settle. The page scrolls natively (the stage is
+  steps: the current step is highlighted at the left, the one visual at the right changes to that
+  step's picture or screen with a short crossfade. The page scrolls natively (the stage is
   position: sticky); nothing else on the page moves. From 1024px on a screen at least 640px tall;
   otherwise, under reduced motion and without script the section is static: from 640px a row per
   step (text left, visual right, at most 30svh tall), below that every step stands with its visual
@@ -14,9 +14,9 @@
           <ol class="mo-pc__steps">
             <li class="mo-pc__step">
               <h3>Step title</h3><p>Two lines.</p>
-              <figure class="mo-pc__visual"><img …></figure>          its picture, or a drawn window
+              <figure class="mo-pc__visual"><img â€¦></figure>          its picture, or a drawn window
             </li>
-            …
+            â€¦
           </ol>
         </div>
         <div class="mo-pc__visuals frame"></div>                     the shared frame, empty in the HTML
@@ -35,15 +35,6 @@ export default function (root, opts, lib) {
   // the section stays exactly two screens (layout-v4.md: 1H or 2H), so the stage holds for one screen of scroll
   const hold = 1;
   root.style.setProperty('--mo-hold', String(hold));
-  // each step's lines in a span of their own, so a closed step can collapse to nothing (moment.css)
-  steps.forEach(s => {
-    const p = s.querySelector('p');
-    if (!p || p.querySelector('.mo-pc__p-in')) return;
-    const w = document.createElement('span');
-    w.className = 'mo-pc__p-in';
-    while (p.firstChild) w.append(p.firstChild);
-    p.append(w);
-  });
   const grid = root.querySelector('.mo-pc__grid');
   let live = false, scrubber = null, k = -1;
   const wide = () => matchMedia('(min-width: 1024px)').matches;
@@ -52,7 +43,7 @@ export default function (root, opts, lib) {
     if (i === k) return;
     k = i;
     steps.forEach((s, n) => s.classList.toggle('is-on', n === i));
-    figures.forEach((f, n) => { f.classList.toggle('is-on', n === i); f.classList.toggle('is-past', n < i); });
+    figures.forEach((f, n) => f.classList.toggle('is-on', n === i));
   };
   const go = () => {
     if (live) return;
@@ -62,7 +53,7 @@ export default function (root, opts, lib) {
     root.classList.add('is-live');
     grid?.setAttribute('data-edge-free', '');   // live the grid is one screen of a two-screen section: the layout check skips it (the rest rows are checked)
     figures.forEach(f => frame.append(f));
-    show(0);   // step 1 open before the first scroll tick: a scrub that never ticks still shows a step and its visual
+    show(0);   // step 1 active before the first scroll tick: a scrub that never ticks still shows a step and its visual
   };
   const rest = () => {
     if (!live) return;
@@ -70,11 +61,16 @@ export default function (root, opts, lib) {
     root.classList.remove('is-live');
     grid?.removeAttribute('data-edge-free');
     scrubber?.destroy(); scrubber = null;
-    figures.forEach((f, n) => { homes[n].append(f); f.classList.remove('is-on', 'is-past'); });
+    figures.forEach((f, n) => { homes[n].append(f); f.classList.remove('is-on'); });
     steps.forEach(s => s.classList.remove('is-on'));
     k = -1;
   };
-  const sync = () => { const f = fits(); if (f) go(); else rest(); root.classList.toggle('is-static', !f && wide()); };
+  const sync = () => {
+    if (fits()) go();
+    // Fall back to the unpinned layout if enlarged text would be clipped.
+    if (!fits() || grid.scrollHeight > innerHeight) rest();
+    root.classList.toggle('is-static', !live && wide());
+  };
   sync();
   let t = 0;
   const onResize = () => { clearTimeout(t); t = setTimeout(sync, 120); };

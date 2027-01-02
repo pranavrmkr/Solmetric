@@ -101,10 +101,31 @@ export function Results({ item, edit, save }: Props) {
   }
   return (
     <section className="surface report">
-      <div className="row">
-        <h2>
-          {base.npv > 0 ? "Recommended system" : "Reconsider installation"}
-        </h2>
+      <div className="reportSummary">
+        <div>
+          <h2>
+            {base.npv > 0 ? "Recommended system" : "Reconsider installation"}
+          </h2>
+          <p className="caseLabel">
+            Expected production · {d.self_use}% self-use assumption
+          </p>
+        </div>
+        <div className="metrics">
+          {[
+            ["Capacity", fmt(r.kw, " kWp")],
+            ["Investment", money(base.investment)],
+            ["Year one net savings", money(base.net)],
+            [
+              "Payback",
+              base.payback ? fmt(base.payback, " years") : "Over 25 years",
+            ],
+          ].map(([k, v]) => (
+            <div key={k}>
+              {k}
+              <strong>{v}</strong>
+            </div>
+          ))}
+        </div>
         <div className="tools">
           <button className="secondary" onClick={edit}>
             <Pencil />
@@ -161,26 +182,6 @@ export function Results({ item, edit, save }: Props) {
           </button>
         </form>
       </dialog>
-      <p className="caseLabel">
-        Expected production · {d.self_use}% self-use assumption ·{" "}
-        {site.confirmed ? "Roof checked" : "Approximate location"}
-      </p>
-      <div className="metrics">
-        {[
-          ["Capacity", fmt(r.kw, " kWp")],
-          ["Investment", money(base.investment)],
-          ["Year one net savings", money(base.net)],
-          [
-            "Payback",
-            base.payback ? fmt(base.payback, " years") : "Over 25 years",
-          ],
-        ].map(([k, v]) => (
-          <div key={k}>
-            {k}
-            <strong>{v}</strong>
-          </div>
-        ))}
-      </div>
       {d.subsidy && r.centralSupport !== undefined && (
         <div className="hint assistanceSummary">
           <strong>
@@ -241,14 +242,43 @@ export function Results({ item, edit, save }: Props) {
           cleaning. Retry before deciding.
         </p>
       )}
-      <p className="note">
-        Modelled on 2023–2025 hourly weather · {item.date} · {d.provider} ·{" "}
-        {fmt(r.usage, " kWh/month")} · Import · {importLabel} · Export ·{" "}
-        {exportLabel} ·{" "}
-        {d.ui?.confirmed ? "Arrangement checked by user" : "Rates unconfirmed"}
-      </p>
+      <dl className="basis" aria-label="Report assumptions">
+        <div>
+          <dt>Site</dt>
+          <dd>
+            {site.confirmed ? "Roof checked" : "Approximate location"} ·{" "}
+            {item.date}
+          </dd>
+        </div>
+        <div>
+          <dt>Weather</dt>
+          <dd>2023–2025 hourly data</dd>
+        </div>
+        <div>
+          <dt>Usage</dt>
+          <dd>
+            {fmt(r.usage, " kWh/month")} · {d.provider}
+          </dd>
+        </div>
+        <div>
+          <dt>Rates</dt>
+          <dd>
+            {d.ui?.confirmed
+              ? "Arrangement checked by user"
+              : "Rates unconfirmed"}
+          </dd>
+        </div>
+        <div>
+          <dt>Import</dt>
+          <dd>{importLabel}</dd>
+        </div>
+        <div>
+          <dt>Export</dt>
+          <dd>{exportLabel}</dd>
+        </div>
+      </dl>
       {failure && <p role="alert">{failure}</p>}
-      <div className="tabs">
+      <div className="tabs" role="group" aria-label="Report sections">
         {tabs.map((name, i) => (
           <button key={name} aria-pressed={tab === i} onClick={() => view(i)}>
             {name}
@@ -272,14 +302,20 @@ export function Results({ item, edit, save }: Props) {
                   kWh: Math.round(r.monthly[i]),
                 }))}
               >
-                <CartesianGrid vertical={false} stroke="#e4ebe6" />
-                <XAxis dataKey="month" />
-                <YAxis width={58} />
-                <Tooltip />
+                <CartesianGrid vertical={false} stroke="var(--line)" />
+                <XAxis
+                  dataKey="month"
+                  axisLine={false}
+                  tickLine={false}
+                  tickMargin={8}
+                />
+                <YAxis width={44} axisLine={false} tickLine={false} />
+                <Tooltip cursor={false} isAnimationActive={false} />
                 <Bar
+                  activeBar={{ fill: "#f7b932" }}
                   isAnimationActive={false}
                   dataKey="kWh"
-                  radius={[5, 5, 0, 0]}
+                  radius={[4, 4, 0, 0]}
                   fill="#207455"
                 />
               </BarChart>
@@ -475,7 +511,7 @@ export function Results({ item, edit, save }: Props) {
           <div className="chart">
             <ResponsiveContainer>
               <LineChart data={daily}>
-                <CartesianGrid stroke="#e4ebe6" />
+                <CartesianGrid vertical={false} stroke="var(--line)" />
                 <XAxis
                   dataKey="day"
                   minTickGap={40}
@@ -485,13 +521,15 @@ export function Results({ item, edit, save }: Props) {
                 <Tooltip />
                 <Legend />
                 <Line
+                  isAnimationActive={false}
                   dot={false}
                   dataKey="rainOnly"
                   name="Rain only"
-                  stroke="#d39520"
+                  stroke="#98610a"
                   strokeWidth={3}
                 />
                 <Line
+                  isAnimationActive={false}
                   dot={false}
                   dataKey="selected"
                   name="Selected"
@@ -596,12 +634,13 @@ export function Results({ item, edit, save }: Props) {
                   INR: Math.round(cum),
                 }))}
               >
-                <CartesianGrid stroke="#e4ebe6" />
+                <CartesianGrid vertical={false} stroke="var(--line)" />
                 <XAxis dataKey="year" />
                 <YAxis width={68} tickFormatter={(v) => fmt(v / 1000, "k")} />
                 <ReferenceLine y={0} stroke="#6c7e72" />
                 <Tooltip labelFormatter={(x) => "Year " + x} />
                 <Area
+                  isAnimationActive={false}
                   dataKey="INR"
                   stroke="#176949"
                   fill="#d4ebd9"

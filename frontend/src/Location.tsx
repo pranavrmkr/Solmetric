@@ -245,8 +245,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
       <div className="locForm">
         <h2>Locate your rooftop</h2>
         <label className="searchLabel" htmlFor="address">
-          Scroll over the map or pinch to zoom. Move the pin to your roof.
-          Online searches may go to OpenStreetMap. Omit personal details.
+          Scroll or pinch to zoom. Pin your roof.
         </label>
         <form
           onSubmit={(e) => {
@@ -255,9 +254,10 @@ export function Location({ site, choose, next, outline, measure }: Props) {
           }}
           className="search"
         >
-          <Search size={19} />
+          <Search />
           <input
             id="address"
+            aria-describedby="search-privacy"
             aria-label="Address or PIN code"
             value={query}
             placeholder="Address, city or PIN code"
@@ -268,7 +268,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
             }}
           />
           <button title="Search" aria-label="Search" disabled={busy}>
-            <ArrowRight size={18} />
+            <ArrowRight />
           </button>
           {results.length > 0 && (
             <div className="results">
@@ -286,15 +286,18 @@ export function Location({ site, choose, next, outline, measure }: Props) {
         </form>
         <div className="locationOptions">
           <button className="text locate" onClick={locate} disabled={busy}>
-            <LocateFixed size={18} />
-            {busy ? "Finding location…" : "Use my current location"}
+            <LocateFixed />
+            {busy ? "Locating…" : "Use my location"}
           </button>
           <DistrictPicker choose={select} disabled={busy} />
         </div>
+        <small id="search-privacy">
+          Searches may go to OpenStreetMap. Omit personal details.
+        </small>
         {error && <p role="alert">{error}</p>}
         <div className="selected">
           <span className="pinBadge">
-            <MapPin size={21} />
+            <MapPin />
           </span>
           <div>
             <small>Selected location</small>
@@ -327,7 +330,7 @@ export function Location({ site, choose, next, outline, measure }: Props) {
             else next();
           }}
         >
-          {query.trim() ? "Find location" : "Continue"} <ArrowRight size={19} />
+          {query.trim() ? "Find location" : "Continue"} <ArrowRight />
         </button>
       </div>
       <div
