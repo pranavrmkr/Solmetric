@@ -81,7 +81,10 @@ export function Location({ site, choose, next, outline, measure }: Props) {
       attributionControl: false,
       maxZoom: 21,
       minZoom: 5,
-      scrollWheelZoom: false,
+      scrollWheelZoom: true,
+      wheelPxPerZoomLevel: 100,
+      wheelDebounceTime: 35,
+      zoomSnap: 0.5,
     }).setView([site.lat, site.lon], outline.length ? 20 : initialZoom(site)));
     L.control.attribution({ prefix: false }).addTo(m);
     const ob = new ResizeObserver(() => m.invalidateSize());
@@ -242,8 +245,8 @@ export function Location({ site, choose, next, outline, measure }: Props) {
       <div className="locForm">
         <h2>Locate your rooftop</h2>
         <label className="searchLabel" htmlFor="address">
-          Find your town and move the pin to your roof. Online searches may go
-          to OpenStreetMap. Omit personal details.
+          Scroll over the map or pinch to zoom. Move the pin to your roof.
+          Online searches may go to OpenStreetMap. Omit personal details.
         </label>
         <form
           onSubmit={(e) => {
