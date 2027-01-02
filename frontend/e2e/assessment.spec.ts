@@ -1,6 +1,51 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+test("a sample city starts a personal assessment using only the available roof share", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByLabel("Example city").selectOption({ label: "Delhi" });
+  await page.getByRole("button", { name: "Choose my roof in Delhi" }).click();
+  await expect(page.locator(".selected")).toContainText("Delhi");
+  const next = page.getByRole("button", { name: "Continue" });
+  await next.click();
+  const totalMode = page.getByRole("button", { name: "Total area and share" });
+  await totalMode.click();
+  const total = page.getByLabel("Total roof area");
+  const share = page.getByLabel("Share available for panels");
+  await total.fill("60");
+  for (const invalid of ["101", "4"]) {
+    await share.fill(invalid);
+    await next.click();
+    await expect(share).toBeVisible();
+    await expect(share).toBeFocused();
+  }
+  await share.fill("70");
+  await expect(page.locator(".roofFit")).toContainText("42 m² usable");
+  await expect(page.locator(".roofFit")).toContainText("7 kWp");
+  await page.getByLabel("Area unit").selectOption("ft²");
+  await expect(page.locator(".roofFit")).toContainText("452.1 ft²");
+  await page.getByLabel("Area unit").selectOption("m²");
+  await page.getByRole("button", { name: "Usable area" }).click();
+  await expect(page.getByLabel("Usable roof area")).toHaveValue("42");
+  await totalMode.click();
+  await expect(total).toHaveValue("60");
+  await expect(share).toHaveValue("70");
+  await next.click();
+  await expect(page.getByLabel("Electricity provider")).toHaveValue("Other");
+  await expect(page.getByLabel("Monthly consumption")).toHaveValue("400");
+  await page.route("**/api/assess", (route) =>
+    route.fulfill({ status: 422, json: { detail: "Test complete" } }),
+  );
+  const request = page.waitForRequest("**/api/assess");
+  await page.getByRole("button", { name: "Run assessment" }).click();
+  const body = (await request).postDataJSON();
+  expect(body.area).toBe(42);
+  expect(body).not.toHaveProperty("ui");
+});
+
 test("phones show the roof pin and group report actions below the estimate", async ({
   page,
 }) => {
@@ -151,16 +196,16 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
   await page.getByLabel("Solar billing arrangement").selectOption("custom");
   await page.getByLabel("Units on this bill").fill("700");
   await expect(page.getByText("350 kWh per month")).toBeVisible();
-  const mode = page.getByLabel("Estimate usage from");
-  await mode.selectOption("bill");
+  const mode = page.getByRole("group", { name: "Estimate usage from" });
+  await mode.getByRole("button", { name: "Charges (₹)" }).click();
   await page.getByLabel("Energy charges on this bill").fill("5600");
-  await mode.selectOption("kwh");
+  await mode.getByRole("button", { name: "Units (kWh)" }).click();
   await expect(page.getByLabel("Units on this bill")).toHaveValue("700");
-  await mode.selectOption("bill");
+  await mode.getByRole("button", { name: "Charges (₹)" }).click();
   await expect(page.getByLabel("Energy charges on this bill")).toHaveValue(
     "5600",
   );
-  await mode.selectOption("kwh");
+  await mode.getByRole("button", { name: "Units (kWh)" }).click();
   await page.getByLabel(/I’m unsure/).check();
   await page.getByLabel("Who is home").selectOption("Usually nobody");
   await page.getByLabel(/I’ve checked my provider/).check();
@@ -169,6 +214,21 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
     timeout: 65000,
   });
   await expect(page.locator(".metrics").first()).toContainText("kWp");
+  const comparison = page.getByRole("region", { name: "Year one comparison" });
+  await expect(
+    comparison.getByRole("button", { name: "Two months" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(comparison.locator(".chargeRow").first()).toContainText(
+    "₹5,600",
+  );
+  await comparison.getByRole("button", { name: "Monthly" }).click();
+  await expect(comparison.locator(".chargeRow").first()).toContainText(
+    "₹2,800",
+  );
+  await comparison.getByRole("button", { name: "Yearly" }).click();
+  await expect(comparison.locator(".chargeRow").first()).toContainText(
+    "₹33,600",
+  );
   await expect(page.locator(".decision")).toContainText(
     "The decision reverses",
   );
@@ -184,6 +244,7 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
   await expect(page.locator("tbody tr")).toHaveCount(5);
   await page.getByRole("button", { name: "Finances" }).click();
   await page.getByRole("button", { name: "Optimistic" }).click();
+  await expect(page.locator(".breakEven")).toContainText("Simple payback in");
   await expect(page.getByText("First year · Optimistic")).toBeVisible();
   await expect(page.getByText("Levelised energy cost")).toBeVisible();
   await page.getByRole("button", { name: "Compare sizes" }).click();
@@ -206,6 +267,9 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
   const pdf = await download;
   expect(pdf.suggestedFilename()).toBe("Solmetric-assessment.pdf");
   await pdf.saveAs("../.local/assessment.pdf");
+  expect((await readFile(await pdf.path())).toString("latin1")).toContain(
+    "Year 1 average per two months",
+  );
   await page.getByRole("button", { name: "Save report" }).click();
   await expect(page.locator("dialog .saved")).toHaveCount(1);
   // Simulate a returning user with only the previous storage key.

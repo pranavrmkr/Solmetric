@@ -1,6 +1,33 @@
 import { expect, test } from "vitest";
 import { chennai, defaults, payload, publicLocation, rateLabels } from "./data";
 import { readIntervals } from "./IntervalImport";
+import { periodEstimate } from "./periodEstimate";
+
+test("period comparisons conserve solar energy and count fees and credits once", () => {
+  const year = {
+    charges: 24000,
+    billSavings: 18000,
+    kwh: 4800,
+    selfUsed: 3600,
+  };
+  for (const months of [1, 2, 12]) {
+    const period = periodEstimate(year, months);
+    expect(period.before).toBe(2000 * months);
+    expect(period.after).toBe(500 * months);
+    expect(period.savings).toBe(1500 * months);
+    expect(period.direct + period.exported).toBe(period.generated);
+    expect((period.generated * 12) / months).toBe(year.kwh);
+  }
+});
+
+test("a net credit, a price increase and a missing baseline stay distinct", () => {
+  const year = { kwh: 1200, selfUsed: 600, billSavings: 600 };
+  expect(periodEstimate({ ...year, charges: 480 }, 1).after).toBe(-10);
+  expect(
+    periodEstimate({ ...year, charges: 0, billSavings: -120 }, 2).after,
+  ).toBe(20);
+  expect(periodEstimate(year, 12)).toMatchObject({ before: null, after: null });
+});
 
 test("two months and one month produce identical requests without inactive fields", () => {
   for (const mode of ["kwh", "bill"]) {

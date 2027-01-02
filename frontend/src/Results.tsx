@@ -11,6 +11,7 @@ import {
 } from "./data";
 import { Daytime, NearbySizes, BeforeDecision } from "./Decision";
 import { Quotes } from "./Quotes";
+import { YearOne } from "./YearOne";
 import { Save, Pencil, Download } from "lucide-react";
 import {
   BarChart,
@@ -117,7 +118,9 @@ export function Results({ item, edit, save }: Props) {
             ["Year one net savings", money(base.net)],
             [
               "Payback",
-              base.payback ? fmt(base.payback, " years") : "Over 25 years",
+              base.payback !== null
+                ? fmt(base.payback, " years")
+                : "Over 25 years",
             ],
           ].map(([k, v]) => (
             <div key={k}>
@@ -242,6 +245,7 @@ export function Results({ item, edit, save }: Props) {
           cleaning. Retry before deciding.
         </p>
       )}
+      <YearOne item={item} />
       <dl className="basis" aria-label="Report assumptions">
         <div>
           <dt>Site</dt>
@@ -635,9 +639,21 @@ export function Results({ item, edit, save }: Props) {
                 }))}
               >
                 <CartesianGrid vertical={false} stroke="var(--line)" />
-                <XAxis dataKey="year" />
+                <XAxis
+                  dataKey="year"
+                  type="number"
+                  domain={[0, 25]}
+                  ticks={[0, 5, 10, 15, 20, 25]}
+                />
                 <YAxis width={68} tickFormatter={(v) => fmt(v / 1000, "k")} />
                 <ReferenceLine y={0} stroke="#6c7e72" />
+                {f.payback != null && (
+                  <ReferenceLine
+                    x={f.payback}
+                    stroke="#99600c"
+                    strokeDasharray="5 4"
+                  />
+                )}
                 <Tooltip labelFormatter={(x) => "Year " + x} />
                 <Area
                   isAnimationActive={false}
@@ -649,6 +665,16 @@ export function Results({ item, edit, save }: Props) {
               </AreaChart>
             </ResponsiveContainer>
           </div>
+          <p className="breakEven" aria-live="polite">
+            <strong>
+              {f.payback == null
+                ? "No payback within 25 years"
+                : "Simple payback in " + fmt(f.payback, " years")}
+            </strong>
+            <span>
+              25-year net savings <strong>{money(f.lifetime)}</strong>
+            </span>
+          </p>
           <div className="columns">
             <div>
               <h3>First year · {f.name}</h3>

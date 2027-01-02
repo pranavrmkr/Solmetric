@@ -29,6 +29,130 @@
 .metrics div:nth-child(3) strong {
   color: var(--green);
 }
+.yearOne {
+  margin-block: 24px;
+  padding-block: 20px;
+  border-block: 1px solid var(--line);
+}
+.yearOne h3 {
+  margin: 0;
+}
+.periods button {
+  padding-inline: 16px;
+}
+.energyComparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  margin-block: 16px;
+  font-size: 14px;
+}
+.energyComparison h4,
+.splitLabels,
+.breakEven {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.energyComparison h4 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+.chargeRow {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) minmax(84px, auto);
+  gap: 12px;
+  align-items: center;
+  min-height: 28px;
+}
+.chargeRow strong {
+  text-align: right;
+}
+.chargeRow i,
+.energyBar {
+  display: block;
+  height: 12px;
+  background: #eef1ee;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.chargeRow i span,
+.energyBar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.chargeRow:first-of-type i span {
+  background: #8b9e96;
+}
+.energyBar {
+  margin: 20px 0 12px;
+  background: #f7bf49;
+}
+.splitLabels span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.splitLabels span::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  background: var(--green);
+  border-radius: 2px;
+}
+.splitLabels span + span::before {
+  background: #f7bf49;
+}
+.energyComparison p,
+.yearOne .note {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.yearOne .note {
+  max-width: none;
+  color: var(--muted);
+}
+.breakEven {
+  max-width: none;
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 8px;
+}
+.breakEven > strong {
+  color: #80500b;
+}
+@media (max-width: 860px) {
+  .energyComparison {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 620px) {
+  .periods {
+    width: 100%;
+  }
+  .periods button {
+    padding-inline: 4px;
+  }
+  .splitLabels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .splitLabels strong {
+    width: 100%;
+    padding-left: 16px;
+  }
+  .chargeRow {
+    gap: 8px;
+    grid-template-columns: 80px minmax(0, 1fr) minmax(68px, auto);
+  }
+}
 .basis {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

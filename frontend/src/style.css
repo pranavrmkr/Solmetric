@@ -598,6 +598,58 @@ fieldset {
   gap: 20px 24px;
   margin: 24px 0;
 }
+.inputMode legend {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 8px;
+}
+.inputMode > div,
+.periods {
+  display: flex;
+  background: #f3f6f3;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+}
+.inputMode button,
+.periods button {
+  flex: 1 1 auto;
+  font-size: 14px;
+  color: var(--secondary);
+  padding: 8px;
+  min-height: 38px;
+  border-radius: 6px;
+}
+.inputMode button:hover:not(:disabled),
+.periods button:hover:not(:disabled) {
+  background: #e2ede6;
+}
+:is(.inputMode, .periods) button[aria-pressed="true"],
+:is(.inputMode, .periods) button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--green);
+  color: white;
+}
+.roofFit {
+  align-self: center;
+  font-size: 15px;
+  color: var(--green);
+  line-height: 1.5;
+}
+.roofFit small {
+  margin-top: 4px;
+}
+.fullRow {
+  grid-column: 1 / -1;
+}
+@media (max-width: 430px) {
+  .inputMode button,
+  .periods button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+}
 label {
   display: flex;
   flex-direction: column;

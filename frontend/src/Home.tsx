@@ -283,10 +283,11 @@ function exampleOptions(site: Place): Options {
 }
 
 function Example({
+  onStart,
   onExample,
   busy,
   error,
-}: Pick<Props, "onExample" | "busy" | "error">) {
+}: Pick<Props, "onStart" | "onExample" | "busy" | "error">) {
   const [site, setSite] = useState(chennai);
   const options = exampleOptions(site);
   const city = site.name.split(",")[0];
@@ -359,6 +360,13 @@ function Example({
             {busy ? "Calculating…" : "Open full report"}
             <ArrowRight />
           </button>
+          <button
+            className="startCity"
+            disabled={busy}
+            onClick={() => onStart(site)}
+          >
+            <MapIcon /> Choose my roof in {city}
+          </button>
           {error && <p role="alert">{error}</p>}
         </div>
         <div className="preview" aria-live="polite">
@@ -420,9 +428,12 @@ function ExampleChart({
   const scale = 3 * step;
   return (
     <>
-      <h3>
-        <Sun /> {city}
-      </h3>
+      <div className="cityYield">
+        <h3>
+          <Sun /> {city}
+        </h3>
+        <span>{fmt(e.kwh / (365 * e.kw), " kWh/day per kWp", 2)}</span>
+      </div>
       <dl>
         {metrics.map(([k, v]) => (
           <div key={k}>

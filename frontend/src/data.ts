@@ -67,6 +67,7 @@ export type Draft = {
   inactive?: number;
   inactiveEdited?: boolean;
   sqft?: boolean;
+  roof?: { total: number; share: number };
   unsure?: boolean;
   importEdited?: boolean;
   exportEdited?: boolean;

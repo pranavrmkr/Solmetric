@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowLeft, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { RoofArea } from "./RoofArea";
 import {
   fmt,
   rateLabels,
@@ -31,7 +31,6 @@ export function Inputs({
 }: Props) {
   const ui = d.ui ?? {};
   const months = ui.months ?? 1;
-  const [areaText, writeArea] = useState<string>();
   const [importLabel, exportLabel] = rateLabels(d);
   const changeUi = (patch: Partial<typeof ui>) =>
     set({ ui: { ...ui, ...patch } });
@@ -140,46 +139,7 @@ export function Inputs({
                 "Commercial",
                 "Housing society",
               ])}
-              <div className="areaEntry">
-                <label htmlFor="area">Usable roof area</label>
-                <span className="field">
-                  <input
-                    id="area"
-                    type="number"
-                    aria-label="Usable roof area"
-                    required
-                    step="any"
-                    min={ui.sqft ? 3 / 0.09290304 : 3}
-                    max={ui.sqft ? 10000 / 0.09290304 : 10000}
-                    value={
-                      areaText ??
-                      (Number.isFinite(d.area)
-                        ? ui.sqft
-                          ? d.area / 0.09290304
-                          : d.area
-                        : "")
-                    }
-                    onChange={(e) => {
-                      writeArea(e.target.value);
-                      set({
-                        area:
-                          e.target.valueAsNumber * (ui.sqft ? 0.09290304 : 1),
-                      });
-                    }}
-                  />
-                  <select
-                    aria-label="Area unit"
-                    value={ui.sqft ? "ft²" : "m²"}
-                    onChange={(e) => {
-                      writeArea(undefined);
-                      changeUi({ sqft: e.target.value === "ft²" });
-                    }}
-                  >
-                    <option>m²</option>
-                    <option>ft²</option>
-                  </select>
-                </span>
-              </div>
+              <RoofArea data={d} set={set} />
               {num("tilt", "Panel tilt from horizontal", 0, 90, "°")}
               {num("azimuth", "Direction from north (180° south)", 0, 360, "°")}
               {num("shade", "Loss from shade", 0, 95, "%")}
@@ -192,9 +152,9 @@ export function Inputs({
               )}
             </div>
             <p className="hint">
-              Example · A 60 m² terrace minus 5 m² for a tank, 4 m² for stairs
-              and 9 m² of deep shade leaves 42 m². Enter only the remaining
-              area. Apply shade loss to those panels only.
+              For example, if tanks, stairs and deep shade take up 18 m² of a 60
+              m² terrace, enter 42 m² of usable area or a 70% available share.
+              Apply shade loss only to the remaining panels.
             </p>
             <details>
               <summary>Water and maintenance</summary>
@@ -229,31 +189,39 @@ export function Inputs({
           <>
             <h2>Electricity and costs</h2>
             <p>
-              Enter the units or energy charges from one bill. Exclude fixed
-              charges and taxes.
+              Choose a typical bill.{" "}
+              {d.mode === "kwh"
+                ? "Enter the total units shown for the billing period. One unit is 1 kWh."
+                : "Enter only the energy charges, excluding taxes and fixed fees. For a zero charge, use units instead."}
             </p>
             <div className="fields">
-              <label>
-                Estimate usage from
-                <select
-                  value={d.mode}
-                  onChange={(e) =>
-                    set({
-                      mode: e.target.value,
-                      usage: ui.inactive ?? NaN,
-                      ui: {
-                        ...ui,
-                        inactive: d.usage,
-                        inactiveEdited: ui.usageEdited,
-                        usageEdited: ui.inactiveEdited,
-                      },
-                    })
-                  }
-                >
-                  <option value="kwh">Electricity consumption</option>
-                  <option value="bill">Electricity bill</option>
-                </select>
-              </label>
+              <fieldset className="inputMode">
+                <legend>Estimate usage from</legend>
+                <div>
+                  {(["kwh", "bill"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={d.mode === mode}
+                      onClick={() => {
+                        if (mode === d.mode) return;
+                        set({
+                          mode,
+                          usage: ui.inactive ?? NaN,
+                          ui: {
+                            ...ui,
+                            inactive: d.usage,
+                            inactiveEdited: ui.usageEdited,
+                            usageEdited: ui.inactiveEdited,
+                          },
+                        });
+                      }}
+                    >
+                      {mode === "kwh" ? "Units (kWh)" : "Charges (₹)"}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <label>
                 How long does this bill cover?
                 <select

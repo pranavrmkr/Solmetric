@@ -144,8 +144,10 @@ function App() {
   }
   function measure(path: number[][]) {
     plot(path);
-    if (path.length) set({ area: +polygonArea(path).toFixed(1) });
-    else if (outline.length) set({ area: defaults.area });
+    if (path.length || outline.length) {
+      const area = path.length ? +polygonArea(path).toFixed(1) : defaults.area;
+      update((old) => ({ ...old, area, ui: { ...old.ui, roof: undefined } }));
+    }
   }
   async function calculate(place = site, options = data, preview?: Report) {
     wait(true);

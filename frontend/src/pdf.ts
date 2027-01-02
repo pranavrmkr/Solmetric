@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { periodEstimate } from "./periodEstimate";
 import { autoTable } from "jspdf-autotable";
 import { fmt, months, publicLocation, type Saved } from "./data";
 
@@ -358,6 +359,22 @@ export function download(
         "Check subsidy eligibility, roof layout and written quotes before deciding.",
       248,
     );
+    const months = d.ui?.months ?? 1;
+    const { before, after, generated } = periodEstimate(f, months);
+    if (before != null && after != null) {
+      note(
+        "Year 1 average " +
+          (months === 2 ? "per two months" : "per month") +
+          ": " +
+          fmt(generated, " kWh generated") +
+          ". Electricity charges before solar " +
+          inr(before) +
+          (after < 0 ? ", net credit " : ", with solar ") +
+          inr(Math.abs(after)) +
+          " including network fees and export credits. Excludes fixed charges, taxes, upkeep and loan payments.",
+        270,
+      );
+    }
   }
   doc.save("Solmetric-assessment.pdf");
 }

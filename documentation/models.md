@@ -4,6 +4,8 @@ All outputs are estimates. Prices, roof geometry, orientation, consumption, loca
 
 ## Comparing decisions
 
+The year-one comparison divides annual estimates by 12 for a typical month or by 6 for a typical two-month bill. The PDF uses the input billing period. Individual bills can vary by season. The amount with solar equals baseline energy charges minus bill savings, including export credits and network fees once. A negative amount represents a modelled net credit. Fixed charges, taxes, maintenance and financing are outside this comparison. Daily yield uses a 365-day reference year and the selected system's DC capacity. Displayed values are rounded independently.
+
 Self-use is the assumed share of generation consumed directly, capped by billing-cycle demand for TNPDCL settlement or annual demand for custom exports. Demand covered is that consumed energy divided by annual demand. Neither establishes hourly overlap. The second case tests 40% when the base exceeds 40%, otherwise 70%. These are illustrative stress cases. For each size, the model reselects the highest-NPV eligible cleaning plan. A change in cleaning can change generation at fixed capacity. A reversal occurs when only one case has a positive best NPV. Production scenarios separately vary yield with size, self-use assumption and cleaning held fixed.
 
 Investment includes equipment and assumed support. Simple payback interpolates the first break-even point in each option’s undiscounted annual equity flows. The no-support case recalculates debt and cash flow at the same size and maintenance plan. Energy savings equal baseline energy charges less remaining charges. Adding export credit and deducting network fees, upkeep, cleaning and debt payments gives first-year net cash flow. Unknown fixed charges and taxes are excluded.
@@ -22,6 +24,8 @@ Quotes use the same household and grid data. The model divides the tax-inclusive
 - Optional [Google Solar Building Insights](https://developers.google.com/maps/documentation/solar/reference/rest/v1/buildingInsights/findClosest) describes the nearest available roof and the largest segment's exposure distribution. It cannot identify every roof. No Google output is cached or exported. Review [Solar policies](https://developers.google.com/maps/documentation/solar/policies) and [India pricing](https://developers.google.com/maps/billing-and-pricing/pricing-india). Earth Engine uses [ESA WorldCover 2021](https://developers.google.com/earth-engine/datasets/catalog/ESA_WorldCover_v200) class 50 share and good-quality [MODIS NDVI](https://developers.google.com/earth-engine/datasets/catalog/MODIS_061_MOD13Q1) at scale 0.0001 within 500 m. Project registration, [tier limits](https://developers.google.com/earth-engine/guides/noncommercial_tiers) and authorised credentials apply. These are contextual checks only.
 
 ## Roof and generation
+
+The optional whole-roof entry multiplies the total in square metres by the available percentage divided by 100. Only the resulting usable area is sent to the model. The area preview counts whole 500 W panels before budget and connection limits. A new map outline replaces this entry so the percentage is never applied twice.
 
 The polygon uses the shoelace formula after converting longitude to radians times Earth radius times cosine of latitude, and latitude to radians times Earth radius. Only simple, small polygons are appropriate. Imagery alignment, tilt and clearance affect usable area. Allow 3 m² per 0.5 kWp panel including spacing.
 
