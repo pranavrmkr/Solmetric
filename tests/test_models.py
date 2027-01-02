@@ -64,6 +64,26 @@ def test_pv_and_finance():
         assess(inputs(budget=1000), w, {}, pm, None)
 
 
+@pytest.mark.parametrize("plan", ["net", "feed_in"])
+def test_regulated_design_respects_budget_load_and_energy(plan):
+    w, pm = sample()
+    p = inputs(
+        metering=plan, slabs=True, sanctioned_load=3.5, budget=180000, subsidy=True
+    )
+    r = assess(p, w, {}, pm, None)
+    assert max(a["kw"] for a in r["alternatives"]) == 3
+    f = r["financial"]
+    assert f["kwh"] == pytest.approx(sum(r["monthly"]))
+    assert f["billSavings"] == pytest.approx(
+        f["charges"] - f["remaining"] + f["exportCredit"] - f["network"]
+    )
+    assert r["withoutSubsidy"]["investment"] == pytest.approx(
+        f["investment"] + r["subsidy"]
+    )
+    with pytest.raises(ValueError, match="sanctioned"):
+        assess(p, w, {}, pm, None, quoted_kw=4)
+
+
 def test_financing_and_zero_export():
     p = inputs(loan=50, interest=0, term=5, export=0, self_use=0)
     f = finance.flows(p, np.float64(1), np.float64(1400), 0.0, 0.0)

@@ -3,23 +3,11 @@
 import numpy as np
 from scipy.optimize import brentq
 
+from . import tamil_nadu as tn
+
 
 def bill(p, monthly):
-    if not p.slabs:
-        return monthly * p.tariff
-    units = monthly * 2
-    total = 0
-    for low, high, price in [
-        (100, 200, np.where(units > 500, 4.7, 2.35)),
-        (200, 400, 4.7),
-        (400, 500, 6.3),
-        (500, 600, 8.4),
-        (600, 800, 9.45),
-        (800, 1000, 10.5),
-        (1000, np.inf, 11.55),
-    ]:
-        total = total + np.clip(units - low, 0, high - low) * price
-    return total / 2
+    return tn.energy_charge(p, monthly * 2) / 2
 
 
 def demand(p):
@@ -27,13 +15,20 @@ def demand(p):
         return p.usage
     if not p.slabs:
         return p.usage / p.tariff
-    # The two slab schedules have a jump above 500 units.
-    if bill(p, 250) < p.usage < bill(p, 250.000001):
+    boundary = 50 if p.property == "Commercial" else 250
+    lower = bill(p, boundary)
+    if p.usage == lower:
+        return boundary
+    if lower < p.usage <= (522.5 if p.property == "Commercial" else 1020):
         raise ValueError("This bill falls between tariff bands. Enter kWh instead.")
-    return brentq(lambda x: bill(p, x) - p.usage, 0, 1e7)
+    return (
+        brentq(lambda x: bill(p, x) - p.usage, 0, boundary)
+        if p.usage < lower
+        else brentq(lambda x: bill(p, x) - p.usage, boundary, 1e7)
+    )
 
 
-def subsidy(p, kw):
+def central_support(p, kw):
     if not p.subsidy:
         return kw * 0
     return np.minimum(
@@ -41,7 +36,12 @@ def subsidy(p, kw):
     )
 
 
-def flows(p, kw, kwh, setup, annual, factor=1.0):
+def subsidy(p, kw):
+    return np.minimum(kw * p.cost, central_support(p, kw) + tn.state_support(p, kw))
+
+
+def flows(p, kw, kwh, setup, annual, factor=1.0, *, cycles=None):
+    kw, kwh = np.asarray(kw), np.asarray(kwh)
     years = np.arange(25)
     capex = kw * p.cost - subsidy(p, kw) + setup
     debt = capex * p.loan / 100
@@ -49,13 +49,20 @@ def flows(p, kw, kwh, setup, annual, factor=1.0):
     emi = debt * (r / (1 - (1 + r) ** -p.term) if r else 1 / p.term)
     production = kwh[..., None] * factor * (1 - p.degradation / 100) ** years
     load = demand(p)
-    consumed = np.minimum(load * 12, production * p.self_use / 100)
-    savings = (
-        (bill(p, load) - bill(p, load - consumed / 12))
-        * 12
-        * (1 + p.growth / 100) ** years
-    )
-    benefit = savings + (production - consumed) * p.export
+    baseline = 12 * bill(p, load)
+    if p.metering == "custom":
+        consumed = np.minimum(load * 12, production * p.self_use / 100)
+        remaining = bill(p, load - consumed / 12) * 12
+        credit = (production - consumed) * p.export
+        network = lapsed = np.zeros_like(production)
+    else:
+        if cycles is None:
+            raise ValueError("Tamil Nadu settlement requires billing-cycle production")
+        remaining, consumed, credit, network, lapsed = tn.settle(
+            p, kw, load, production, cycles
+        )
+    savings = (baseline - remaining) * (1 + p.growth / 100) ** years
+    benefit = savings + credit - network
     expense = (kw * p.upkeep + annual)[..., None] + (years == 11) * kw[
         ..., None
     ] * p.inverter
@@ -63,9 +70,11 @@ def flows(p, kw, kwh, setup, annual, factor=1.0):
     equity = capex - debt
     discount = (1 + p.discount / 100) ** -(years.astype(float) + 1)
     return dict(
-        charges=12 * bill(p, load),
-        remaining=12 * bill(p, load) - savings[..., 0],
-        export_credit=(production[..., 0] - consumed[..., 0]) * p.export,
+        charges=baseline,
+        remaining=remaining[..., 0],
+        export_credit=credit[..., 0],
+        network=network[..., 0],
+        lapsed=lapsed[..., 0],
         loan_payment=emi,
         npv=(cash * discount).sum(axis=-1) - equity,
         equity=equity,
@@ -103,6 +112,8 @@ def metrics(f):
         charges=float(f["charges"]),
         remaining=float(f["remaining"]),
         exportCredit=float(f["export_credit"]),
+        network=float(f["network"]),
+        lapsed=float(f["lapsed"]),
         loanPayment=float(f["loan_payment"]),
         investment=float(f["capex"]),
         equity=capital,

@@ -15,12 +15,15 @@ from .schema import Inputs
 
 
 def build_example(city, lat, lon):
+    tn = city in ("Chennai", "Coimbatore")
     p = Inputs(
         lat=lat,
         lon=lon,
         area=42,
         usage=350,
-        provider="TNPDCL" if city in ("Chennai", "Coimbatore") else "Other",
+        provider="TNPDCL" if tn else "Other",
+        slabs=tn,
+        metering="net" if tn else "custom",
     )
     weather, meta = history(p)
     air = history(p, air=True)

@@ -74,7 +74,7 @@ def compare_quotes(request: Comparison):
         except ValueError:
             raise HTTPException(
                 422,
-                "Check quoted size against usable area, price (₹1,000–5,00,000/kWp) and upkeep (up to ₹10,000/kWp).",
+                "Check quoted size against usable area, sanctioned load, metering limits, price (₹1,000–5,00,000/kWp) and upkeep (up to ₹10,000/kWp).",
             )
     return results
 

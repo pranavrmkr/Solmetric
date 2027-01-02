@@ -16,7 +16,10 @@ class Inputs(Site):
     provider: str = Field(default="TNPDCL", min_length=1, max_length=80)
     property: Literal["Residential", "Commercial"] = "Residential"
     slabs: bool = False
+    metering: Literal["custom", "net", "feed_in"] = "custom"
+    sanctioned_load: float = Field(0, ge=0, le=999)
     subsidy: bool = False
+    tn_subsidy: bool = False
     budget: float = Field(0, ge=0, le=1e8)
     tariff: float = Field(8, ge=0.1, le=100)
     export: float = Field(0, ge=0, le=100)
@@ -46,10 +49,16 @@ class Inputs(Site):
 
     @model_validator(mode="after")
     def tariff_matches(self):
-        if self.property == "Commercial" and (self.slabs or self.subsidy):
-            raise ValueError("Residential options require a home")
-        if self.slabs and self.provider != "TNPDCL":
-            raise ValueError("The historical slab plan is only for TNPDCL")
+        if self.property == "Commercial" and (self.metering == "net" or self.subsidy):
+            raise ValueError(
+                "Domestic net metering and household support require a home"
+            )
+        if (self.slabs or self.metering != "custom") and self.provider != "TNPDCL":
+            raise ValueError("Tamil Nadu tariffs and settlement require TNPDCL")
+        if self.tn_subsidy and (not self.subsidy or self.metering != "net"):
+            raise ValueError(
+                "State support requires central assistance and domestic net metering"
+            )
         return self
 
 

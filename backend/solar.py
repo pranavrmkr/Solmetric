@@ -21,6 +21,11 @@ def model(p, w):
     dc = pv.pvsystem.pvwatts_dc(poa, temp, 1000, -0.0035)
     ac = pv.inverter.pvwatts(dc * 0.92 * (1 - p.shade / 100), 1000) / 1000
     daily = pd.Series(ac, index=w.index).resample("D").sum()
+    # End-of-interval weather timestamps, local time. Used for TN feed-in.
+    evening = np.where((mid.hour >= 18) & (mid.hour < 21), ac, 0.0)
+    daily.attrs["evening"] = (
+        pd.Series(evening, index=w.index).resample("D").sum().to_numpy()
+    )
     if not np.isfinite(ac).all() or daily.sum() <= 0:
         raise ValueError("Invalid solar irradiance")
     ghi = w.shortwave_radiation / 1000

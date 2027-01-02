@@ -14,10 +14,10 @@ def site(**kw):
 
 def test_slab_boundary():
     p = site(slabs=True)
-    assert finance.bill(p, 250) == (235 + 940 + 630) / 2
+    assert finance.bill(p, 250) == (940 + 630) / 2
     assert finance.bill(p, 251) == (1410 + 630 + 16.8) / 2
     assert finance.demand(site(slabs=True, mode="bill")) == pytest.approx(
-        (200 + (800 - 235) / 4.7) / 2
+        (200 + 800 / 4.7) / 2
     )
 
 
