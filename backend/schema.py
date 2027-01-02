@@ -14,12 +14,16 @@ class Inputs(Site):
     usage: float = Field(gt=0, le=1000000)
     mode: Literal["kwh", "bill"] = "kwh"
     provider: str = Field(default="TNPDCL", min_length=1, max_length=80)
-    property: Literal["Residential", "Commercial"] = "Residential"
+    property: Literal["Residential", "Commercial", "Housing society"] = "Residential"
     slabs: bool = False
     metering: Literal["custom", "net", "feed_in"] = "custom"
     sanctioned_load: float = Field(0, ge=0, le=999)
     subsidy: bool = False
     tn_subsidy: bool = False
+    special_category: bool = False
+    society_homes: int = Field(0, ge=0, le=100000)
+    resident_kw: float = Field(0, ge=0, le=1e7)
+    scheme_loan: bool = False
     budget: float = Field(0, ge=0, le=1e8)
     tariff: float = Field(8, ge=0.1, le=100)
     export: float = Field(0, ge=0, le=100)
@@ -49,6 +53,19 @@ class Inputs(Site):
 
     @model_validator(mode="after")
     def tariff_matches(self):
+        society = self.property == "Housing society"
+        if society and (self.slabs or self.metering != "custom"):
+            raise ValueError("Enter the housing society's common meter rates")
+        if society and self.subsidy and not self.society_homes:
+            raise ValueError("Enter the number of homes for common facilities")
+        if not society and (self.society_homes or self.resident_kw):
+            raise ValueError("Shared facility limits apply only to housing societies")
+        if self.special_category and (self.provider == "TNPDCL" or not self.subsidy):
+            raise ValueError("Special category assistance requires a qualifying region")
+        if self.scheme_loan and (
+            not self.subsidy or self.property != "Residential" or self.loan
+        ):
+            raise ValueError("Select one loan plan for an eligible household")
         if self.property == "Commercial" and (self.metering == "net" or self.subsidy):
             raise ValueError(
                 "Domestic net metering and household support require a home"

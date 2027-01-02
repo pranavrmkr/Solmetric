@@ -31,9 +31,13 @@ def demand(p):
 def central_support(p, kw):
     if not p.subsidy:
         return kw * 0
-    return np.minimum(
-        kw * p.cost, np.minimum(kw, 2) * 30000 + np.clip(kw - 2, 0, 1) * 18000
-    )
+    first, extra = (33000, 19800) if p.special_category else (30000, 18000)
+    if p.property == "Housing society":
+        available = max(0, min(500, 3 * p.society_homes) - p.resident_kw)
+        amount = np.minimum(kw, available) * extra
+    else:
+        amount = np.minimum(kw, 2) * first + np.clip(kw - 2, 0, 1) * extra
+    return np.minimum(kw * p.cost, amount)
 
 
 def subsidy(p, kw):
@@ -43,10 +47,19 @@ def subsidy(p, kw):
 def flows(p, kw, kwh, setup, annual, factor=1.0, *, cycles=None):
     kw, kwh = np.asarray(kw), np.asarray(kwh)
     years = np.arange(25)
-    capex = kw * p.cost - subsidy(p, kw) + setup
-    debt = capex * p.loan / 100
-    r = p.interest / 100
-    emi = debt * (r / (1 - (1 + r) ** -p.term) if r else 1 / p.term)
+    panels = kw * p.cost - subsidy(p, kw)
+    capex = panels + setup
+    if p.scheme_loan:
+        # Illustrative public-bank offer. Keep equipment for cleaning self-funded.
+        debt = np.where(kw <= 3, np.minimum(200000, panels * 0.90), 0.0)
+        term = 10
+        monthly = 0.0575 / 12
+        emi = 12 * debt * monthly / (1 - (1 + monthly) ** (-12 * term))
+    else:
+        debt = capex * p.loan / 100
+        term = p.term
+        r = p.interest / 100
+        emi = debt * (r / (1 - (1 + r) ** -term) if r else 1 / term)
     production = kwh[..., None] * factor * (1 - p.degradation / 100) ** years
     load = demand(p)
     baseline = 12 * bill(p, load)
@@ -66,7 +79,7 @@ def flows(p, kw, kwh, setup, annual, factor=1.0, *, cycles=None):
     expense = (kw * p.upkeep + annual)[..., None] + (years == 11) * kw[
         ..., None
     ] * p.inverter
-    cash = benefit - expense - emi[..., None] * (years < p.term)
+    cash = benefit - expense - emi[..., None] * (years < term)
     equity = capex - debt
     discount = (1 + p.discount / 100) ** -(years.astype(float) + 1)
     return dict(
