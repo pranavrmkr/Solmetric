@@ -4,7 +4,7 @@ SolarIQ is a rooftop solar feasibility planner for Indian households and small b
 
 [Desktop homepage](documentation/homepage.jpg) · [Mobile homepage](documentation/homepage-mobile.jpg) · [Mobile size comparison](documentation/size-comparison.png) · [Example Chennai report](documentation/report.png) calculated with 42 m² of usable roof, 350 kWh monthly consumption and default cost assumptions.
 
-**Use your own electricity rates and installation quote.** The built-in prices are assumptions. The optional Tamil Nadu tariff is a July 2024 historical reference. This is an independent research tool. It does not certify structural suitability, subsidy eligibility, utility terms or future savings.
+**Check your electricity plan and installation quote.** Tamil Nadu assessments start with [FY 2026–27 TNPDCL rates and solar billing](documentation/tariffs.md). Confirm your category, sanctioned load and metering agreement. Central and state assistance are separate opt-ins. This research tool cannot certify roof suitability, subsidy eligibility or future savings.
 
 ## Local setup
 
@@ -64,7 +64,7 @@ The build runs strict TypeScript checks and produces `frontend/dist`. The browse
 
 ## Research and code layout
 
-The homepage offers samples for 38 Tamil Nadu headquarters and six other cities. Each uses a 42 m² roof, 350 kWh/month and an illustrative ₹8/kWh tariff. Eight study cities use saved previews. Other previews run the assessment API on selection and reuse that report when opened. After changing models, run `.venv/Scripts/python -m backend.examples` to regenerate the eight previews in `frontend/src/examples.json` from hourly histories. Review the diff and rebuild. The static host must serve `index.html` for both `/` and `/assessment`.
+The homepage offers samples for 38 Tamil Nadu district headquarters and six other cities. Each uses a 42 m² roof and 350 kWh/month. Tamil Nadu examples use domestic rates and net metering. Other cities use an illustrative ₹8/kWh tariff. Eight study cities use saved previews. Other previews run the assessment API on selection and reuse that report when opened. After changing models, run `.venv/Scripts/python -m backend.examples` to regenerate the eight previews in `frontend/src/examples.json` from hourly histories. Review the diff and rebuild. The static host must serve `index.html` for both `/` and `/assessment`.
 
 Run `.venv/Scripts/python -m backend.research documentation/study.json > cities.csv` to compare Chennai, Delhi, Jaipur, Mumbai, Bengaluru, Ahmedabad, Kochi and Coimbatore with common assumptions. The script spaces out city requests. Save the configuration, provider versions, execution date and code revision with results. A fixed tariff isolates climate effects and does not represent each city's utility.
 

@@ -24,6 +24,12 @@ curl -X POST http://127.0.0.1:8000/api/assess -H 'Content-Type: application/json
 
 `area` is usable m². `usage` is monthly kWh, or INR per month with `mode` set to `bill`. The geographical bounds are a coarse India bounding box. Confirm the site on the map. A zero budget means uncapped. The client and server use the same field names. Percentages use 0–100 units. A loan of 50 means half the net investment.
 
+## Tamil Nadu billing
+
+For a home, add `"provider":"TNPDCL","slabs":true,"metering":"net","sanctioned_load":4` to the body. Load is in kW and zero means unknown. Commercial LT V uses `"property":"Commercial","metering":"feed_in"`. Homes may also select feed-in. API clients that omit the plan retain flat pricing and `"metering":"custom"`. Use monthly energy charges alone for bill inversion. Enter kWh when the bill is zero or falls between bands.
+
+Households can opt into `subsidy` and, with TNPDCL net metering and central assistance enabled, `tn_subsidy`. See [conditions and pricing](tariffs.md). Reports and quotes split `centralSupport` and `stateSupport`. Each financial case reports first-year `network` in rupees and `lapsed` in kWh. The `billSavings` total includes export credits and deducts network fees. Unchanged fixed charges are excluded.
+
 ## Output
 
 - The UI sends monthly `usage` after dividing by the selected number of months. Inactive values, rate-source text and meter intervals never enter the model. Search matches may include a separate `locality` for sharing.
