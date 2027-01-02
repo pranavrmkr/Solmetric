@@ -457,12 +457,12 @@ function ExampleChart({
 }
 const questions = [
   [
-    "Does SolarIQ cover all of Tamil Nadu?",
+    "Does Solmetric cover all of Tamil Nadu?",
     "Yes. Choose any of the 38 districts to start at its headquarters, or search for a town or PIN code. For a village or an individual building, move the pin to your roof. Estimates use regional weather at the selected coordinates.",
   ],
   [
-    "Is SolarIQ free to use?",
-    "Yes. Check a roof and download a PDF without creating an account. SolarIQ is independent of solar installers.",
+    "Is Solmetric free to use?",
+    "Yes. Check a roof and download a PDF without creating an account. Solmetric is independent of solar installers.",
   ],
   [
     "What if I don’t know my roof area?",
@@ -470,7 +470,7 @@ const questions = [
   ],
   [
     "Can I use a two-month electricity bill?",
-    "Yes. Choose two months and enter the full units or energy charges. SolarIQ shows the monthly average. Leave out fixed charges and taxes.",
+    "Yes. Choose two months and enter the full units or energy charges. Solmetric shows the monthly average. Leave out fixed charges and taxes.",
   ],
   [
     "Does the estimate include subsidies?",
@@ -488,7 +488,7 @@ const questions = [
 
 function Brand({ lazy = false }: { lazy?: boolean }) {
   return (
-    <a href="#top" className="brand" aria-label="SolarIQ home">
+    <a href="#top" className="brand" aria-label="Solmetric home">
       <img
         src="/sun.svg"
         width="48"
@@ -496,7 +496,7 @@ function Brand({ lazy = false }: { lazy?: boolean }) {
         alt=""
         loading={lazy ? "lazy" : "eager"}
       />
-      Solar<span>IQ</span>
+      Sol<span>metric</span>
     </a>
   );
 }

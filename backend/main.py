@@ -8,7 +8,7 @@ from . import geography
 from .recommend import assess
 from .schema import Comparison, Inputs, Site
 
-app = FastAPI(title="SolarIQ", version="1.0")
+app = FastAPI(title="Solmetric", version="1.0")
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 

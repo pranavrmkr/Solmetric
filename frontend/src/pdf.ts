@@ -16,7 +16,7 @@ export function download(
       .setTextColor("#ffcc61")
       .setFontSize(17)
       .setFont("helvetica", "bold")
-      .text("SolarIQ", 14, 18);
+      .text("Solmetric", 14, 18);
     doc
       .setTextColor("#ffffff")
       .setFontSize(13)
@@ -345,5 +345,5 @@ export function download(
       248,
     );
   }
-  doc.save("SolarIQ-assessment.pdf");
+  doc.save("Solmetric-assessment.pdf");
 }

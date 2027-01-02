@@ -35,9 +35,25 @@ const Results = lazy(() =>
 );
 
 const steps = ["Location", "Property", "Electricity", "Results"];
+const reportsKey = "solmetric:reports";
+const legacyReportsKey = "solarIQ:reports";
+
 function load(): Saved[] {
   try {
-    return JSON.parse(localStorage.getItem("solarIQ:reports") || "[]");
+    const current = localStorage.getItem(reportsKey);
+    const raw = current ?? localStorage.getItem(legacyReportsKey);
+    if (!raw) return [];
+    const reports = JSON.parse(raw);
+    if (!Array.isArray(reports)) return [];
+    if (current === null) {
+      try {
+        localStorage.setItem(reportsKey, raw);
+        localStorage.removeItem(legacyReportsKey);
+      } catch {
+        // The original reports remain readable even if storage is full.
+      }
+    }
+    return reports;
   } catch {
     return [];
   }
@@ -70,8 +86,8 @@ function App() {
   }, []);
   useEffect(() => {
     document.title = home
-      ? "SolarIQ · Rooftop solar planner for India"
-      : "SolarIQ · Rooftop solar assessment";
+      ? "Solmetric · Rooftop solar planner for India"
+      : "Solmetric · Rooftop solar assessment";
     if (home && location.hash)
       document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, [home]);
@@ -163,7 +179,7 @@ function App() {
   }
   function persist(items: Saved[]) {
     try {
-      localStorage.setItem("solarIQ:reports", JSON.stringify(items));
+      localStorage.setItem(reportsKey, JSON.stringify(items));
       store(items);
     } catch {
       alert("Unable to save. Allow local storage or delete an older report.");
@@ -204,12 +220,12 @@ function App() {
             <div className="wrap bar">
               <button
                 className="brand"
-                aria-label="SolarIQ home"
+                aria-label="Solmetric home"
                 onClick={() => page(true)}
                 disabled={busy}
               >
                 <img src="/sun.svg" width="48" height="44" alt="" />
-                Solar<span>IQ</span>
+                Sol<span>metric</span>
               </button>
               <nav className={menu ? "visible" : ""}>
                 <button

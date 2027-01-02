@@ -1,1 +1,1 @@
-"""SolarIQ assessment service."""
+"""Solmetric assessment service."""

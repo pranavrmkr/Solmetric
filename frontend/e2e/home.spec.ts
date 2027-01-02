@@ -61,7 +61,7 @@ test("search, location validation and history work on a phone", async ({
   );
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "FAQs" }).click();
-  await page.getByText("Is SolarIQ free to use?").click();
+  await page.getByText("Is Solmetric free to use?").click();
   await expect(page.getByText(/Check a roof and download/)).toBeVisible();
   await page.getByRole("link", { name: "Back to top" }).click();
   await page.getByRole("button", { name: "Saved reports" }).click();
@@ -85,7 +85,7 @@ test("a sample city drives the chart and full analysis", async ({ page }) => {
   await expect(page.locator(".hero p")).toContainText("Delhi");
   await page.getByRole("button", { name: "Save report" }).click();
   await page.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("button", { name: "SolarIQ home" }).click();
+  await page.getByRole("button", { name: "Solmetric home" }).click();
   await page.getByRole("button", { name: "Saved reports" }).click();
   await page.locator("dialog .saved button").first().click();
   await expect(
@@ -108,6 +108,8 @@ test("a phone can switch to the map when device location is denied", async ({
 
 test("homepage fits common device widths", async ({ page }) => {
   await page.goto("/");
+  await expect(page).toHaveTitle("Solmetric · Rooftop solar planner for India");
+  await expect(page.locator(".homeNav .brand")).toHaveText("Solmetric");
   await page
     .locator(".homeArt")
     .evaluate((node: HTMLImageElement) => node.decode());

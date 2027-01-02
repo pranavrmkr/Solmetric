@@ -1,6 +1,6 @@
-# SolarIQ
+# Solmetric
 
-SolarIQ is a rooftop solar feasibility planner for Indian households and small businesses, starting with Tamil Nadu. Enter a location, usable roof area and consumption. Compare system sizes and cleaning plans, inspect a 25-year projection, save reports in the browser or download a PDF.
+Solmetric is a rooftop solar feasibility planner for Indian households and small businesses, starting with Tamil Nadu. Enter a location, usable roof area and consumption. Compare system sizes and cleaning plans, inspect a 25-year projection, save reports in the browser or download a PDF.
 
 [Desktop homepage](documentation/homepage.jpg) · [Mobile homepage](documentation/homepage-mobile.jpg) · [Mobile size comparison](documentation/size-comparison.png) · [Example Chennai report](documentation/report.png) calculated with 42 m² of usable roof, 350 kWh monthly consumption and default cost assumptions.
 
@@ -44,7 +44,9 @@ For towns and villages, enter an English name with the state, such as `Pollachi,
 
 Copy `.env.example` to `.env` only when customising providers or storage. Keep it out of version control. See [data sources and limitations](documentation/models.md) before public or commercial use.
 
-For PostgreSQL, set a unique URL-safe `POSTGRES_PASSWORD` in `.env`. Set `DATABASE_URL` to `postgresql://solariq:<password>@127.0.0.1:5432/solariq` using the same password. Run `docker compose up -d db` and restart FastAPI. The first database startup runs [the PostGIS migration](database/001_cache.sql). For an existing PostGIS database, run `psql -d solariq -f database/001_cache.sql` with permission to create the extension. Without a URL the cache lives at `.local/weather.sqlite`.
+For a new PostgreSQL installation, set a unique URL-safe `POSTGRES_PASSWORD` in `.env`. Set `DATABASE_URL` to `postgresql://solmetric:<password>@127.0.0.1:5432/solmetric` using the same password. Run `docker compose up -d db` and restart FastAPI. The first database startup runs [the PostGIS migration](database/001_cache.sql). Without a URL the cache lives at `.local/weather.sqlite`.
+
+For an existing volume, keep your original `DATABASE_URL` and set `POSTGRES_USER` and `POSTGRES_DB` in `.env` to the existing role and database. To apply the migration manually, run `psql -d <database> -f database/001_cache.sql` with permission to create the extension.
 
 Optional Google checks appear under Solar potential only if configured. Use a restricted server-side `GOOGLE_SOLAR_KEY` with Solar API enabled. For Earth Engine, install `backend/earth-requirements.txt` with pip, configure Google Application Default Credentials for a registered project and set `EARTH_ENGINE_PROJECT`. The check sends an exact pin only when requested. Enable billing or paid providers only after checking your own terms, quotas and cost limits.
 

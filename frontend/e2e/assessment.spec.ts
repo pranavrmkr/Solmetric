@@ -43,6 +43,7 @@ test("a sharing copy protects the roof and two installer quotes use one househol
       "latin1",
     );
     expect(text).toContain("Tondiarpet, Chennai");
+    expect(text).toContain("Solmetric");
     expect(text).not.toContain("Private Road");
     expect(text.includes("13.08270")).toBe(precise);
     expect(text.includes("80.27070")).toBe(precise);
@@ -87,6 +88,8 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
   await page.getByLabel("City or PIN code").fill("Chennai");
   await page.getByRole("button", { name: "Check my roof" }).click();
   await expect(page).toHaveURL(/\/assessment$/);
+  await expect(page).toHaveTitle("Solmetric · Rooftop solar assessment");
+  await expect(page.locator(".brand")).toHaveText("Solmetric");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Usable roof area").fill("42");
   await page.getByLabel("Area unit").selectOption("ft²");
@@ -154,10 +157,26 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
   ).not.toBeChecked();
   await page.getByRole("button", { name: "Create PDF" }).click();
   const pdf = await download;
-  expect(pdf.suggestedFilename()).toBe("SolarIQ-assessment.pdf");
+  expect(pdf.suggestedFilename()).toBe("Solmetric-assessment.pdf");
   await pdf.saveAs("../.local/assessment.pdf");
   await page.getByRole("button", { name: "Save report" }).click();
   await expect(page.locator("dialog .saved")).toHaveCount(1);
+  // Simulate a returning user with only the previous storage key.
+  await page.evaluate(() => {
+    const saved = localStorage.getItem("solmetric:reports")!;
+    localStorage.setItem("solarIQ:reports", saved);
+    localStorage.removeItem("solmetric:reports");
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Saved reports" }).click();
+  await expect(page.locator("dialog .saved")).toHaveCount(1);
+  expect(
+    await page.evaluate(() => localStorage.getItem("solmetric:reports")),
+  ).toBeTruthy();
+  expect(
+    await page.evaluate(() => localStorage.getItem("solarIQ:reports")),
+  ).toBeNull();
   await page.locator(".saved button").first().click();
   await expect(page.getByText("Your solar report")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });

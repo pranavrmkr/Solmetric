@@ -1,6 +1,6 @@
 # Tamil Nadu electricity and rooftop assistance
 
-Reviewed in January 2027 for FY 2026–27. Recheck the published orders by 31 March 2027 and after any revision. SolarIQ uses a static schedule. Confirm the plan and approval with TNPDCL. [View the electricity form](billing.png).
+Reviewed in January 2027 for FY 2026–27. Recheck the published orders by 31 March 2027 and after any revision. Solmetric uses a static schedule. Confirm the plan and approval with TNPDCL. [View the electricity form](billing.png).
 
 ## Energy charges
 
@@ -13,7 +13,7 @@ Use energy charges alone or enter kWh. Demand is constant across six two-month b
 
 ## Rooftop billing
 
-[TNPDCL guidance](https://www.tnebltd.gov.in/usrp/Salientfeatures.pdf) implements [Order 8/2021](https://tnerc.tn.gov.in/Orders/files/TO-Order%20No%20251020211341.pdf), [extended until replaced](https://tnerc.tn.gov.in/Orders/files/TO-Order%20No8200320231145.pdf). Check legacy contracts separately. The calculator assumes 1 kW AC per kWp DC and caps designs at the entered sanctioned load. Zero means unknown. SolarIQ tests up to 100 kWp.
+[TNPDCL guidance](https://www.tnebltd.gov.in/usrp/Salientfeatures.pdf) implements [Order 8/2021](https://tnerc.tn.gov.in/Orders/files/TO-Order%20No%20251020211341.pdf), [extended until replaced](https://tnerc.tn.gov.in/Orders/files/TO-Order%20No8200320231145.pdf). Check legacy contracts separately. The calculator assumes 1 kW AC per kWp DC and caps designs at the entered sanctioned load. Zero means unknown. Solmetric tests up to 100 kWp.
 
 - **Domestic net metering** offsets imports with production and banked units. Surplus offsets later bills until 31 March, when unused units lapse. No separate export payment is added. Confirm registration after 22 October 2021 or approved migration.
 - **Net feed-in** values exports at ₹3.61/kWh from 1 through 10 kW and ₹3.37 above 10 within the model. The estimated 6–9 pm premium is 20%. Exports follow the simulated generation profile. Credits count once at full value, irrespective of payout timing.
@@ -26,4 +26,4 @@ Production follows the 2023–25 mean seasonal profile. Only avoided import char
 Both options start off. Budget checks use the gross price. Cash flows assume assistance at installation for comparison and cap total support at system cost. Actual payment follows approval. Allow for the full upfront cost.
 
 - [MNRE PM Surya Ghar guidelines, pp. 8–10](https://mnre.gov.in/static/uploads/2025/07/5307df6a2e5fa7bdf8a5efa80a5ab29c.pdf) give standard individual households ₹30,000/kWp through 2 kWp plus ₹18,000/kWp for the next kWp. A 2.5 kWp system gets ₹69,000 under these assumptions. The cap is ₹78,000. Verify domestic cells and modules, registered vendor, commissioning and no prior assistance. Shared facilities, expansions and special-category rates are outside scope.
-- [Tamil Nadu G.O. 102, pp. 2–3](https://cms.tn.gov.in/cms_migrated/document/GO/ed_e_102_2026.pdf) covers one lakh consumers registering from 5 August 2026. Check availability, TEDA vendor eligibility, ALMM listing, domestic sourcing, net metering, commissioning and central disbursal with the [state portal](https://www.tnebltd.gov.in/usrp/index.xhtml). The estimate adds ₹5,000 through 1 kW, ₹10,000 above 1 through 2 kW or ₹22,000 from 3 through 10 kW. The order leaves the interval above 2 and below 3 unspecified. SolarIQ counts zero state support there pending clarification.
+- [Tamil Nadu G.O. 102, pp. 2–3](https://cms.tn.gov.in/cms_migrated/document/GO/ed_e_102_2026.pdf) covers one lakh consumers registering from 5 August 2026. Check availability, TEDA vendor eligibility, ALMM listing, domestic sourcing, net metering, commissioning and central disbursal with the [state portal](https://www.tnebltd.gov.in/usrp/index.xhtml). The estimate adds ₹5,000 through 1 kW, ₹10,000 above 1 through 2 kW or ₹22,000 from 3 through 10 kW. The order leaves the interval above 2 and below 3 unspecified. Solmetric counts zero state support there pending clarification.
