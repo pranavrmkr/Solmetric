@@ -77,7 +77,7 @@ export function Results({ item, edit, save }: Props) {
   const rain = r.forecast?.find(
     (x) => x.day >= today && x.mm >= d.rain_threshold,
   );
-  const [importLabel, exportLabel] = rateLabels(d);
+  const [importLabel, exportLabel] = rateLabels(d, r.networkRate === undefined);
   const stress = r.sensitivity;
   const reversed = stress && stress.bestNpv > 0 !== base.npv > 0;
   async function compare() {
@@ -589,7 +589,7 @@ export function Results({ item, edit, save }: Props) {
                   ["Initial equity", money(f.equity)],
                   ["Used on site", fmt(f.selfUsed, " kWh")],
                   ["Exported", fmt(f.kwh - f.selfUsed, " kWh")],
-                  ["Bill savings and export credit", money(f.billSavings)],
+                  ["Savings after credits and fees", money(f.billSavings)],
                   ["Net cash flow", money(f.net)],
                 ]}
               />
@@ -611,9 +611,8 @@ export function Results({ item, edit, save }: Props) {
           </div>
           <p className="note">
             A dash means no result in the modelled range. The year 12 outlay
-            includes an inverter replacement. Export credit is fixed at ₹
-            {d.export}/kWh. Check current utility terms and incentive
-            eligibility.
+            includes an inverter replacement. {exportLabel}. Check current
+            utility terms and incentive eligibility.
           </p>
           <details>
             <summary>Annual cash flows</summary>

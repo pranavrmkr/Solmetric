@@ -100,14 +100,20 @@ export function download(
       fmt(r.usage, " kWh/month") +
       ". " +
       (d.slabs
-        ? "TN July 2024 domestic slabs."
+        ? r.networkRate === undefined
+          ? "TN July 2024 domestic slabs."
+          : "TN FY 2026-27 " +
+            (d.property === "Residential" ? "LT I-A." : "LT V.")
         : (d.ui?.importEdited ? "Entered" : "Assumed") +
           " price INR " +
           d.tariff +
           "/kWh.") +
-      " Export INR " +
-      d.export +
-      "/kWh. Assumed subsidy " +
+      (d.metering === "net"
+        ? " Net metering."
+        : d.metering === "feed_in"
+          ? " Feed-in INR " + r.feedRate + "/kWh plus evening premium."
+          : " Export INR " + d.export + "/kWh.") +
+      " Assumed subsidy " +
       inr(r.subsidy) +
       ".",
     147,
@@ -300,8 +306,17 @@ export function download(
       ["Expected year one", "Amount"],
       [
         ["Energy before / after", inr(f.charges!) + " / " + inr(f.remaining!)],
-        ["Fixed charges and taxes", "Unknown / excluded"],
-        ["Export credit", inr(f.exportCredit!)],
+        ["Fixed charges and taxes", "Excluded"],
+        d.metering === "net"
+          ? ["Units lapsed on 31 March", fmt(f.lapsed ?? 0, " kWh")]
+          : ["Export credit", inr(f.exportCredit!)],
+        ["Network fees", f.network === undefined ? "Excluded" : inr(f.network)],
+        [
+          "Central / state support",
+          r.centralSupport === undefined
+            ? "See total on page 1"
+            : inr(r.centralSupport) + " / " + inr(r.stateSupport ?? 0),
+        ],
         [
           "Upkeep / cleaning",
           inr(d.upkeep * r.kw) +
@@ -316,9 +331,9 @@ export function download(
       (d.ui?.confirmed
         ? "User checked billing terms. "
         : "Billing terms unconfirmed. ") +
-        "Export credit " +
-        (d.ui?.exportEdited ? "entered" : "assumed") +
-        ". " +
+        (d.sanctioned_load
+          ? "Sanctioned load " + d.sanctioned_load + " kW. "
+          : "Verify sanctioned load. ") +
         (r.withoutSubsidy
           ? "Without support at the same size, investment is " +
             inr(r.withoutSubsidy.investment) +
@@ -327,7 +342,7 @@ export function download(
             ". "
           : "") +
         "Check subsidy eligibility, roof layout and written quotes before deciding.",
-      239,
+      248,
     );
   }
   doc.save("SolarIQ-assessment.pdf");

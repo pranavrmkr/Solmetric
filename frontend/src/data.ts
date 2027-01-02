@@ -24,7 +24,7 @@ export const defaults = {
   property: "Residential",
   provider: "TNPDCL",
   mode: "kwh",
-  slabs: false,
+  slabs: true,
   subsidy: false,
   budget: 0,
   tariff: 8,
@@ -68,7 +68,24 @@ export type Draft = {
   homeHours?: string;
   appliances?: string;
 };
-export type Options = typeof defaults & { ui?: Draft };
+export type Options = typeof defaults & {
+  ui?: Draft;
+  metering?: "net" | "feed_in" | "custom";
+  sanctioned_load?: number;
+  tn_subsidy?: boolean;
+};
+
+export function utilityDefaults(provider: string, property: string) {
+  const tn = provider === "TNPDCL";
+  return {
+    provider,
+    slabs: tn,
+    metering: tn ? (property === "Residential" ? "net" : "feed_in") : "custom",
+    sanctioned_load: 0,
+    tn_subsidy: false,
+    subsidy: false,
+  } satisfies Partial<Options>;
+}
 export type FormProps = {
   data: Options;
   set: (changes: Partial<Options>) => void;
@@ -82,6 +99,8 @@ export const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
   " ",
 );
 export interface Financial {
+  network?: number;
+  lapsed?: number;
   charges?: number;
   remaining?: number;
   exportCredit?: number;
@@ -103,6 +122,11 @@ export interface Financial {
   selfUsed: number;
 }
 export interface Report {
+  centralSupport?: number;
+  stateSupport?: number;
+  networkRate?: number;
+  feedRate?: number | null;
+  fixedMonthly?: number | null;
   withoutSubsidy?: Financial | null;
   sensitivity?: {
     percent: number;
@@ -225,7 +249,7 @@ export function publicLocation(s: Place) {
     : "Location withheld";
 }
 
-export function rateLabels(d: Options) {
+export function rateLabels(d: Options, legacy = false) {
   const ui = d.ui;
   const source = [
     "Entered" + (ui?.source ? " · " + ui.source : ""),
@@ -233,13 +257,21 @@ export function rateLabels(d: Options) {
   ].join(" · ");
   return [
     d.slabs
-      ? "TNPDCL domestic slabs · July 2024 historical reference"
+      ? legacy
+        ? "TNPDCL · historical July 2024"
+        : d.property === "Residential"
+          ? "TNPDCL LT I-A · FY 2026–27"
+          : "TNPDCL LT V · FY 2026–27"
       : fmt(d.tariff, " ₹/kWh", 3) +
         " · " +
         (ui?.importEdited ? source : "Illustrative import rate"),
-    fmt(d.export, " ₹/kWh", 3) +
-      " · " +
-      (ui?.exportEdited ? source : "Assumed export credit"),
+    d.metering === "net"
+      ? "Net metering · unit credits expire 31 March"
+      : d.metering === "feed_in"
+        ? "Net feed-in · TNERC Order 8/2021"
+        : fmt(d.export, " ₹/kWh", 3) +
+          " · " +
+          (ui?.exportEdited ? source : "Assumed export credit"),
   ];
 }
 

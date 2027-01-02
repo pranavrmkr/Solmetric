@@ -19,6 +19,7 @@ import {
   cities,
   otherCities,
   payload,
+  utilityDefaults,
   type Report,
   searchPlaces,
   inStudyRegion,
@@ -260,10 +261,13 @@ function RoofSearch({ onStart, busy }: Pick<Props, "onStart" | "busy">) {
   );
 }
 
-function exampleOptions(site: Place) {
+function exampleOptions(site: Place): Options {
   return {
     ...examples.inputs,
-    provider: site.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
+    ...utilityDefaults(
+      site.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
+      "Residential",
+    ),
   };
 }
 
@@ -349,6 +353,7 @@ function Example({
         <div className="preview" aria-live="polite">
           <ExampleChart
             city={city}
+            tn={options.slabs}
             key={city}
             live={live}
             snapshot={snapshot}
@@ -363,7 +368,9 @@ function ExampleChart({
   city,
   live,
   snapshot,
+  tn,
 }: {
+  tn: boolean;
   city: string;
   live?: Report | null;
   snapshot?: (typeof examples.cities)[number];
@@ -436,9 +443,11 @@ function ExampleChart({
         ))}
       </div>
       <small>
-        Based on {examples.period} Open-Meteo data, an assumed ₹
-        {examples.inputs.tariff}/kWh tariff and no subsidy. Estimates vary by
-        roof.
+        Based on {examples.period} Open-Meteo data,{" "}
+        {tn
+          ? "TNPDCL domestic rates and net metering"
+          : "an assumed ₹8/kWh tariff"}{" "}
+        and no rooftop subsidy. Estimates vary by roof.
         {live &&
           !live.air &&
           " Air data unavailable. Dust and cleaning excluded."}

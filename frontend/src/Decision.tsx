@@ -109,11 +109,16 @@ export function Daytime({ item }: { item: Saved }) {
         ))}
       </div>
       <p className="note">
-        Self-use applies to solar generation, capped at annual demand of{" "}
-        {fmt(12 * r.usage, " kWh")}. Demand covered divides direct use by
-        household consumption. Monthly bills cannot establish hourly overlap.
-        Net present value (NPV) discounts future cash flows and subtracts
-        upfront equity. Simple payback ignores discounting.
+        {d.metering === "net" &&
+          "Net metering offsets imports in units, so direct use does not change the bill. "}
+        Self-use is capped by demand{" "}
+        {d.metering && d.metering !== "custom"
+          ? "each billing cycle"
+          : "each year"}
+        . Annual demand is {fmt(12 * r.usage, " kWh")}. Demand covered divides
+        direct use by household consumption. Monthly bills cannot establish
+        hourly overlap. Net present value (NPV) discounts future cash flows and
+        subtracts upfront equity. Simple payback ignores discounting.
       </p>
     </section>
   );
@@ -217,15 +222,33 @@ export function BeforeDecision({ item }: { item: Saved }) {
                 <dd>{money(f.remaining)}</dd>
               </div>
               <div>
-                <dt>Fixed charges and taxes</dt>
-                <dd>Unknown · excluded</dd>
+                <dt>Fixed charges · excluded</dt>
+                <dd>
+                  {r.fixedMonthly == null
+                    ? "Unknown"
+                    : money(r.fixedMonthly) + "/month"}
+                </dd>
               </div>
               <div>
-                <dt>Export credit</dt>
-                <dd>{money(f.exportCredit!)}</dd>
+                <dt>
+                  {d.metering === "net"
+                    ? "Unused units on 31 March"
+                    : "Export credit"}
+                </dt>
+                <dd>
+                  {d.metering === "net"
+                    ? fmt(f.lapsed ?? 0, " kWh")
+                    : money(f.exportCredit!)}
+                </dd>
               </div>
+              {!!r.networkRate && (
+                <div>
+                  <dt>Less network fees · ₹{fmt(r.networkRate, "", 2)}/kWh</dt>
+                  <dd>{money(f.network!)}</dd>
+                </div>
+              )}
               <div>
-                <dt>Bill savings plus export</dt>
+                <dt>Savings after credits and fees</dt>
                 <dd>{money(f.billSavings)}</dd>
               </div>
               <div>
@@ -251,6 +274,28 @@ export function BeforeDecision({ item }: { item: Saved }) {
         </div>
         <div>
           <strong>Confirm the details</strong>
+          <p>
+            Taxes are excluded.{" "}
+            {r.feedRate && (
+              <>
+                Base export rate ₹{r.feedRate}/kWh plus estimated evening
+                premium.{" "}
+              </>
+            )}
+            {d.provider === "TNPDCL" &&
+              !d.sanctioned_load &&
+              "Sanctioned load unknown. Verify the connection limit. "}
+          </p>
+          {d.subsidy && r.centralSupport !== undefined && (
+            <p>
+              Assumed central support {money(r.centralSupport)} and Tamil Nadu
+              support {money(r.stateSupport ?? 0)}.{" "}
+              {d.tn_subsidy &&
+                !r.stateSupport &&
+                "No state amount modelled at this size. "}
+              Allow for the full price before payment.
+            </p>
+          )}
           <p>
             Check the usable roof layout, daytime demand, export agreement,
             itemised price and eligibility with your utility and installer.

@@ -17,6 +17,7 @@ import {
   api,
   chennai,
   defaults,
+  utilityDefaults,
   payload,
   polygonArea,
   type Report,
@@ -41,10 +42,14 @@ function load(): Saved[] {
     return [];
   }
 }
+const initial: Options = {
+  ...defaults,
+  ...utilityDefaults("TNPDCL", "Residential"),
+};
 function App() {
   const [home, setHome] = useState(location.pathname !== "/assessment");
   const [site, choose] = useState<Place>(chennai),
-    [data, update] = useState<Options>(defaults),
+    [data, update] = useState<Options>(initial),
     [outline, plot] = useState<number[][]>([]);
   const [step, go] = useState(0),
     [busy, wait] = useState(false),
@@ -96,9 +101,11 @@ function App() {
       Math.hypot(site.lat - p.lat, site.lon - p.lon) > 0.15 ||
       (p.name.includes(",") && p.name !== site.name);
     const changed =
-      Object.entries(defaults).some(
-        ([k, v]) => k !== "provider" && data[k as keyof Options] !== v,
-      ) || Object.values(data.ui ?? {}).some(Boolean);
+      Object.entries({
+        ...defaults,
+        ...utilityDefaults(data.provider, "Residential"),
+      }).some(([k, v]) => k !== "provider" && data[k as keyof Options] !== v) ||
+      Object.values(data.ui ?? {}).some(Boolean);
     if (
       moved &&
       changed &&
@@ -107,13 +114,15 @@ function App() {
         "Reuse your property, usage and cost inputs at the new location? Choose Cancel to start with defaults.",
       )
     )
-      update(defaults);
+      update(initial);
     choose(p);
     if (moved)
       update((old) => ({
         ...old,
-        provider: p.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
-        slabs: false,
+        ...utilityDefaults(
+          p.name.includes("Tamil Nadu") ? "TNPDCL" : "Other",
+          old.property,
+        ),
         ui: { ...old.ui, confirmed: false },
       }));
   }
@@ -163,7 +172,7 @@ function App() {
   function reset() {
     open(false);
     choose(chennai);
-    update(defaults);
+    update(initial);
     plot([]);
     show(undefined);
     move(0);
@@ -412,11 +421,13 @@ function App() {
             <h3>Investment</h3>
             <p>
               We compare 25-year discounted cash flows within your roof and
-              budget limits. Enter your actual rates. The optional{" "}
-              <a href="https://www.tnpdcl.org/static/tnpdcl/assets/files/tariff/2024/onepagestatment15072024.pdf">
-                July 2024 Tamil Nadu slabs
+              budget limits. Tamil Nadu plans use the{" "}
+              <a href="https://www.tnpdcl.org/static/tnpdcl/assets/files/tariff/2026/TO122026.pdf">
+                FY 2026–27 tariff order
               </a>{" "}
-              are historical. Check{" "}
+              and domestic concessions. We model six two-month bills starting in
+              April with equal demand. Unused net-meter units lapse in March.
+              Verify your agreement and{" "}
               <a href="https://www.pmsuryaghar.gov.in/">PM Surya Ghar</a>{" "}
               eligibility before relying on an incentive. All estimates need a
               site survey.

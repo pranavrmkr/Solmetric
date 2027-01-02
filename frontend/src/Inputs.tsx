@@ -1,6 +1,13 @@
 import { ArrowRight, ArrowLeft, LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import { fmt, rateLabels, type FormProps, type Options } from "./data";
+import {
+  fmt,
+  rateLabels,
+  utilityDefaults,
+  type FormProps,
+  type Options,
+} from "./data";
+import { TariffGuide } from "./TariffGuide";
 import { IntervalImport } from "./IntervalImport";
 
 type Props = FormProps & {
@@ -43,7 +50,7 @@ export function Inputs({
           min={min}
           max={max}
           step={key === "term" ? 1 : "any"}
-          value={Number.isNaN(d[key]) ? "" : Number(d[key])}
+          value={Number.isNaN(d[key]) ? "" : Number(d[key] ?? 0)}
           onChange={(e) =>
             set({
               [key]: e.target.valueAsNumber,
@@ -73,7 +80,7 @@ export function Inputs({
         onChange={(e) =>
           set({
             [key]: e.target.checked,
-            ...(key === "slabs" ? { ui: { ...ui, confirmed: false } } : {}),
+            ...(key === "subsidy" ? { tn_subsidy: false } : {}),
           })
         }
       />
@@ -90,8 +97,7 @@ export function Inputs({
             [key]: e.target.value,
             ...(key === "property"
               ? {
-                  subsidy: false,
-                  slabs: false,
+                  ...utilityDefaults(d.provider, e.target.value),
                   ui: { ...ui, confirmed: false },
                 }
               : {}),
@@ -317,63 +323,102 @@ export function Inputs({
                   value={d.provider}
                   onChange={(e) =>
                     set({
-                      provider: e.target.value,
-                      slabs: false,
+                      ...utilityDefaults(e.target.value, d.property),
                       ui: { ...ui, confirmed: false },
                     })
                   }
                 />
               </label>
-              {d.slabs ? (
+              {d.provider === "TNPDCL" && (
                 <label>
-                  Tariff plan
-                  <small>TN domestic LT I-A · July 2024 reference only</small>
+                  Import tariff
+                  <select
+                    value={d.slabs ? "tn" : "flat"}
+                    onChange={(e) =>
+                      set({
+                        slabs: e.target.value === "tn",
+                        ui: { ...ui, confirmed: false },
+                      })
+                    }
+                  >
+                    <option value="tn">
+                      {home ? "LT I-A · Domestic" : "LT V · General purpose"} ·
+                      2026–27
+                    </option>
+                    <option value="flat">Custom flat rate</option>
+                  </select>
                 </label>
-              ) : (
-                num("tariff", "Import rate", 0.1, 100, "₹/kWh")
               )}
-              {num("export", "Export credit", 0, 100, "₹/kWh")}
-              {home &&
-                d.provider === "TNPDCL" &&
-                check("slabs", "Use historical TN domestic slabs (July 2024)")}
-              {home &&
-                check("subsidy", "Model PM Surya Ghar subsidy if eligible")}
+              {!d.slabs && num("tariff", "Import rate", 0.1, 100, "₹/kWh")}
+              {d.provider === "TNPDCL" && (
+                <>
+                  <label>
+                    Solar billing arrangement
+                    <select
+                      value={d.metering ?? "custom"}
+                      onChange={(e) =>
+                        set({
+                          metering: e.target.value as Options["metering"],
+                          tn_subsidy: false,
+                          ui: { ...ui, confirmed: false },
+                        })
+                      }
+                    >
+                      {home && (
+                        <option value="net">Net metering · units</option>
+                      )}
+                      <option value="feed_in">Net feed-in · rupees</option>
+                      <option value="custom">Custom export agreement</option>
+                    </select>
+                  </label>
+                  {num(
+                    "sanctioned_load",
+                    "Sanctioned load (0 if unknown)",
+                    0,
+                    999,
+                    "kW",
+                  )}
+                </>
+              )}
+              {(!d.metering || d.metering === "custom") &&
+                num("export", "Export credit", 0, 100, "₹/kWh")}
             </div>
             <div className="hint">
               <strong>Import · {importLabel}</strong>
               <br />
               Export · {exportLabel}
-              <p>
-                Exports earn a separate flat credit. Zero means no payment. This
-                model does not offset imports unit for unit. Check your bill or
-                utility agreement.
-              </p>
-              <div className="fields">
-                <label>
-                  Rate source
-                  <select
-                    value={ui.source ?? ""}
-                    onChange={(e) =>
-                      changeUi({ source: e.target.value, confirmed: false })
-                    }
-                  >
-                    <option value="">Illustrative or unverified</option>
-                    <option>My electricity bill</option>
-                    <option>Utility schedule</option>
-                    <option>Export agreement</option>
-                  </select>
-                </label>
-                <label>
-                  Effective date if known
-                  <input
-                    type="date"
-                    value={ui.effective ?? ""}
-                    onChange={(e) =>
-                      changeUi({ effective: e.target.value, confirmed: false })
-                    }
-                  />
-                </label>
-              </div>
+              <TariffGuide data={d} />
+              {(!d.slabs || !d.metering || d.metering === "custom") && (
+                <div className="fields">
+                  <label>
+                    Rate source
+                    <select
+                      value={ui.source ?? ""}
+                      onChange={(e) =>
+                        changeUi({ source: e.target.value, confirmed: false })
+                      }
+                    >
+                      <option value="">Illustrative or unverified</option>
+                      <option>My electricity bill</option>
+                      <option>Utility schedule</option>
+                      <option>Export agreement</option>
+                    </select>
+                  </label>
+                  <label>
+                    Effective date if known
+                    <input
+                      type="date"
+                      value={ui.effective ?? ""}
+                      onChange={(e) =>
+                        changeUi({
+                          effective: e.target.value,
+                          confirmed: false,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              )}
               <label className="check">
                 <input
                   type="checkbox"
@@ -388,6 +433,62 @@ export function Inputs({
                 </small>
               )}
             </div>
+            {home && (
+              <>
+                <h3>Household solar assistance</h3>
+                <p>
+                  For a new grid-connected home with no prior assistance,
+                  registered vendor and Indian-made cells and modules. Confirm
+                  registration, inspection and commissioning on the{" "}
+                  <a href="https://www.pmsuryaghar.gov.in/">national portal</a>.
+                  Approval and payment are separate from installation.
+                </p>
+                {check("subsidy", "Model PM Surya Ghar subsidy if eligible")}
+                {d.subsidy && (
+                  <div className="hint">
+                    Standard central assistance · ₹30,000/kWp for the first 2
+                    kWp and ₹18,000 for the next kWp, up to ₹78,000.
+                    Special-category rates, expansions and shared facilities are
+                    outside this estimate.
+                    {d.provider === "TNPDCL" &&
+                      (d.metering === "net" ? (
+                        <>
+                          <p>
+                            For the{" "}
+                            <a href="https://cms.tn.gov.in/cms_migrated/document/GO/ed_e_102_2026.pdf">
+                              Tamil Nadu top-up
+                            </a>
+                            , check registration from 5 August 2026, the 1 lakh
+                            household limit, vendor eligibility and central
+                            payment with the{" "}
+                            <a href="https://www.tnebltd.gov.in/usrp/index.xhtml">
+                              state portal
+                            </a>
+                            .
+                          </p>
+                          {check(
+                            "tn_subsidy",
+                            "Assume these Tamil Nadu eligibility conditions are met",
+                          )}
+                          {d.tn_subsidy && (
+                            <p>
+                              Up to 1 kW · ₹5,000. Above 1 through 2 kW ·
+                              ₹10,000. From 3 through 10 kW · ₹22,000. The order
+                              leaves a gap between 2 and 3 kW. We count no state
+                              assistance there or above 10 kW.
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <p>
+                          State assistance is modelled only for domestic net
+                          metering.
+                        </p>
+                      ))}
+                  </div>
+                )}
+              </>
+            )}
             <h3>How much solar will you use directly?</h3>
             <p>
               This is the share of solar output used as it’s generated. Your

@@ -15,6 +15,8 @@ type Entry = Partial<Record<keyof typeof fields, string>>;
 type Result = Financial & {
   kw: number;
   subsidy: number;
+  centralSupport: number;
+  stateSupport: number;
   cleaning: string | null;
 };
 const keys = Object.keys(fields) as (keyof typeof fields)[];
@@ -132,7 +134,11 @@ export function Quotes({ item }: { item: Saved }) {
                 <dl>
                   {[
                     ["Written price", money(Number(offers[i].total))],
-                    ["Assumed support", money(r.subsidy)],
+                    [
+                      "Central / state support",
+                      money(r.centralSupport) + " / " + money(r.stateSupport),
+                    ],
+                    ["Year one network fees", money(r.network ?? 0)],
                     [
                       "Price after support",
                       money(Number(offers[i].total) - r.subsidy),

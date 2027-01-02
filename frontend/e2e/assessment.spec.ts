@@ -23,7 +23,11 @@ test("a sharing copy protects the roof and two installer quotes use one househol
   await page.getByRole("button", { name: "Check my roof" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Import tariff")).toHaveValue("tn");
+  await expect(page.getByLabel("Solar billing arrangement")).toHaveValue("net");
+  await page.getByLabel("Sanctioned load").fill("4");
   await page.getByLabel(/Model PM Surya/).check();
+  await page.getByLabel(/Assume these Tamil Nadu/).check();
   await page.getByRole("button", { name: "Run assessment" }).click();
   await expect(
     page.getByText("Same system with and without support"),
@@ -43,6 +47,8 @@ test("a sharing copy protects the roof and two installer quotes use one househol
     expect(text.includes("13.08270")).toBe(precise);
     expect(text.includes("80.27070")).toBe(precise);
     expect(text).not.toContain("Weather grid");
+    expect(text).toContain("Network fees");
+    expect(text).toContain("Net metering");
   }
   await page.getByRole("button", { name: "Installer quotes" }).click();
   await page.getByRole("button", { name: "Compare quotes" }).click();
@@ -68,7 +74,7 @@ test("a sharing copy protects the roof and two installer quotes use one househol
   await expect(page.getByText("Quote A has higher modelled NPV")).toBeVisible({
     timeout: 30000,
   });
-  await expect(page.getByText("₹1,62,000").first()).toBeVisible();
+  await expect(page.getByText("₹1,40,000").first()).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= 390),
   ).toBe(true);
@@ -91,6 +97,8 @@ test("calculate a Chennai assessment, save it and reopen it", async ({
   await expect(page.getByLabel("Usable roof area")).toHaveValue("42");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("How long does").selectOption("2");
+  await page.getByLabel("Import tariff").selectOption("flat");
+  await page.getByLabel("Solar billing arrangement").selectOption("custom");
   await page.getByLabel("Units on this bill").fill("700");
   await expect(page.getByText("350 kWh per month")).toBeVisible();
   const mode = page.getByLabel("Estimate usage from");

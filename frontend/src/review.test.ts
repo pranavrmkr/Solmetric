@@ -33,6 +33,7 @@ test("sharing uses safe locality fields and fails closed for saved addresses", (
 test("editing the import price does not verify the export credit", () => {
   const labels = rateLabels({
     ...defaults,
+    slabs: false,
     ui: {
       importEdited: true,
       source: "My electricity bill",
