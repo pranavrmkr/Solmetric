@@ -1,0 +1,1 @@
+"""Solmetric assessment service."""

@@ -1,0 +1,13 @@
+{
+  "provider":"Fixed research assumption",
+  "area":60,
+  "usage":500,
+  "cost":60000,
+  "tariff":8,
+  "budget":240000,
+  "export":0,
+  "self_use":70,
+  "tilt":15,
+  "azimuth":180,
+  "subsidy":false
+}

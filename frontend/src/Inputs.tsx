@@ -1,0 +1,499 @@
+import { ArrowRight, ArrowLeft, LoaderCircle } from "lucide-react";
+import { RoofArea } from "./RoofArea";
+import {
+  fmt,
+  rateLabels,
+  utilityDefaults,
+  type FormProps,
+  type Options,
+} from "./data";
+import { Support } from "./Support";
+import { TariffGuide } from "./TariffGuide";
+import { IntervalImport } from "./IntervalImport";
+
+type Props = FormProps & {
+  step: number;
+  back: () => void;
+  next: () => void;
+  busy: boolean;
+  error: string;
+  measured: number;
+};
+export function Inputs({
+  data: d,
+  set,
+  step,
+  back,
+  next,
+  busy,
+  error,
+  measured,
+}: Props) {
+  const ui = d.ui ?? {};
+  const months = ui.months ?? 1;
+  const [importLabel, exportLabel] = rateLabels(d);
+  const changeUi = (patch: Partial<typeof ui>) =>
+    set({ ui: { ...ui, ...patch } });
+  const num = (
+    key: keyof Options,
+    label: string,
+    min = 0,
+    max = 100,
+    unit = "",
+  ) => (
+    <label>
+      {label}
+      <span className="field">
+        <input
+          required
+          type="number"
+          min={min}
+          max={max}
+          step={key === "term" ? 1 : "any"}
+          value={Number.isNaN(d[key]) ? "" : Number(d[key] ?? 0)}
+          onChange={(e) =>
+            set({
+              [key]: e.target.valueAsNumber,
+              ...(key === "tariff" || key === "export"
+                ? {
+                    ui: {
+                      ...ui,
+                      [key === "tariff" ? "importEdited" : "exportEdited"]:
+                        true,
+                      confirmed: false,
+                    },
+                  }
+                : {}),
+              ...(key === "usage" ? { ui: { ...ui, usageEdited: true } } : {}),
+            })
+          }
+        />
+        {unit}
+      </span>
+    </label>
+  );
+  const check = (key: keyof Options, label: string) => (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={Boolean(d[key])}
+        onChange={(e) =>
+          set({
+            [key]: e.target.checked,
+          })
+        }
+      />
+      {label}
+    </label>
+  );
+  const select = (key: keyof Options, label: string, values: string[]) => (
+    <label>
+      {label}
+      <select
+        value={String(d[key])}
+        onChange={(e) =>
+          set({
+            [key]: e.target.value,
+            ...(key === "property"
+              ? {
+                  ...utilityDefaults(d.provider, e.target.value),
+                  ui: { ...ui, confirmed: false, scheme: undefined },
+                }
+              : {}),
+          })
+        }
+      >
+        {values.map((v) => (
+          <option key={v}>{v}</option>
+        ))}
+      </select>
+    </label>
+  );
+  const home = d.property === "Residential";
+  return (
+    <form
+      className="surface form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        next();
+      }}
+      onInvalid={(e) => {
+        const field = e.target as HTMLElement;
+        field.closest("details")?.setAttribute("open", "");
+      }}
+    >
+      <fieldset disabled={busy}>
+        {step === 1 ? (
+          <>
+            <h2>Property and rooftop</h2>
+            <p>
+              {measured
+                ? "Your outline covers about " +
+                  measured +
+                  " m². Adjust for obstructions and setbacks."
+                : "Exclude tanks, stairs and other obstructions. You can change all preset assumptions."}
+            </p>
+            <div className="fields">
+              {select("property", "Property type", [
+                "Residential",
+                "Commercial",
+                "Housing society",
+              ])}
+              <RoofArea data={d} set={set} />
+              {num("tilt", "Panel tilt from horizontal", 0, 90, "°")}
+              {num("azimuth", "Direction from north (180° south)", 0, 360, "°")}
+              {num("shade", "Loss from shade", 0, 95, "%")}
+              {num(
+                "budget",
+                "Upfront budget before subsidy (0 for no cap)",
+                0,
+                1e8,
+                "₹",
+              )}
+            </div>
+            <p className="hint">
+              For example, if tanks, stairs and deep shade take up 18 m² of a 60
+              m² terrace, enter 42 m² of usable area or a 70% available share.
+              Apply shade loss only to the remaining panels.
+            </p>
+            <details>
+              <summary>Water and maintenance</summary>
+              <div className="fields">
+                {select("water", "Water availability", [
+                  "Available",
+                  "Limited",
+                  "Unavailable",
+                ])}
+                {select("hardness", "Water hardness", [
+                  "Unknown",
+                  "Soft",
+                  "Hard",
+                ])}
+                {num("water_cost", "Water cost", 0, 50000, "₹/kL")}
+                {num("cleaning", "Labour per manual wash", 0, 50000, "₹")}
+                {num("sprinkler", "Sprinkler installation", 0, 500000, "₹")}
+                {num(
+                  "rain_threshold",
+                  "Rain needed to wash panels",
+                  0.1,
+                  100,
+                  "mm/day",
+                )}
+                {check("construction", "Construction nearby")}
+                {check("traffic", "Busy road nearby")}
+                {check("approved", "Panel manufacturer permits sprinklers")}
+              </div>
+            </details>
+          </>
+        ) : (
+          <>
+            <h2>Electricity and costs</h2>
+            <p>
+              Choose a typical bill.{" "}
+              {d.mode === "kwh"
+                ? "Enter the total units shown for the billing period. One unit is 1 kWh."
+                : "Enter only the energy charges, excluding taxes and fixed fees. For a zero charge, use units instead."}
+            </p>
+            <div className="fields">
+              <fieldset className="inputMode">
+                <legend>Estimate usage from</legend>
+                <div>
+                  {(["kwh", "bill"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={d.mode === mode}
+                      onClick={() => {
+                        if (mode === d.mode) return;
+                        set({
+                          mode,
+                          usage: ui.inactive ?? NaN,
+                          ui: {
+                            ...ui,
+                            inactive: d.usage,
+                            inactiveEdited: ui.usageEdited,
+                            usageEdited: ui.inactiveEdited,
+                          },
+                        });
+                      }}
+                    >
+                      {mode === "kwh" ? "Units (kWh)" : "Charges (₹)"}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <label>
+                How long does this bill cover?
+                <select
+                  value={months}
+                  onChange={(e) => changeUi({ months: Number(e.target.value) })}
+                >
+                  <option value="1">1 month</option>
+                  <option value="2">2 months</option>
+                </select>
+              </label>
+              {num(
+                "usage",
+                months === 2
+                  ? d.mode === "kwh"
+                    ? "Units on this bill"
+                    : "Energy charges on this bill"
+                  : d.mode === "kwh"
+                    ? "Monthly consumption"
+                    : "Monthly energy charges",
+                0.01 * months,
+                1e6 * months,
+                d.mode === "kwh" ? "kWh" : "₹",
+              )}
+              <output className="conversion" aria-live="polite">
+                {Number.isFinite(d.usage) ? (
+                  <>
+                    {ui.usageEdited ? "Entered" : "Example"} ·{" "}
+                    {fmt(d.usage, "", 3)} ÷ {months} ={" "}
+                    <strong>
+                      {fmt(
+                        d.usage / months,
+                        d.mode === "kwh" ? " kWh" : " ₹",
+                        3,
+                      )}{" "}
+                      per month
+                    </strong>
+                  </>
+                ) : (
+                  "Enter your bill total"
+                )}
+              </output>
+            </div>
+            <IntervalImport />
+            <h3>Rates and export arrangement</h3>
+            {d.property === "Housing society" && (
+              <p>
+                Use the dedicated common meter’s usage, import rate and export
+                agreement. Replace the illustrative rates below with your
+                society’s rates.
+              </p>
+            )}
+            <div className="fields">
+              <label>
+                Electricity provider
+                <input
+                  required
+                  pattern=".*\S.*"
+                  maxLength={80}
+                  value={d.provider}
+                  onChange={(e) =>
+                    set({
+                      ...utilityDefaults(e.target.value, d.property),
+                      ui: { ...ui, confirmed: false, scheme: undefined },
+                    })
+                  }
+                />
+              </label>
+              {d.provider === "TNPDCL" && d.property !== "Housing society" && (
+                <label>
+                  Import tariff
+                  <select
+                    value={d.slabs ? "tn" : "flat"}
+                    onChange={(e) =>
+                      set({
+                        slabs: e.target.value === "tn",
+                        ui: { ...ui, confirmed: false },
+                      })
+                    }
+                  >
+                    <option value="tn">
+                      {home ? "LT I-A · Domestic" : "LT V · General purpose"} ·
+                      2026–27
+                    </option>
+                    <option value="flat">Custom flat rate</option>
+                  </select>
+                </label>
+              )}
+              {!d.slabs && num("tariff", "Import rate", 0.1, 100, "₹/kWh")}
+              {d.provider === "TNPDCL" && d.property !== "Housing society" && (
+                <>
+                  <label>
+                    Solar billing arrangement
+                    <select
+                      value={d.metering ?? "custom"}
+                      onChange={(e) =>
+                        set({
+                          metering: e.target.value as Options["metering"],
+                          tn_subsidy: false,
+                          ui: { ...ui, confirmed: false },
+                        })
+                      }
+                    >
+                      {home && (
+                        <option value="net">Net metering · units</option>
+                      )}
+                      <option value="feed_in">Net feed-in · rupees</option>
+                      <option value="custom">Custom export agreement</option>
+                    </select>
+                  </label>
+                  {num(
+                    "sanctioned_load",
+                    "Sanctioned load (0 if unknown)",
+                    0,
+                    999,
+                    "kW",
+                  )}
+                </>
+              )}
+              {(!d.metering || d.metering === "custom") &&
+                num("export", "Export credit", 0, 100, "₹/kWh")}
+            </div>
+            <div className="hint">
+              <strong>Import · {importLabel}</strong>
+              <br />
+              Export · {exportLabel}
+              {d.property !== "Housing society" && <TariffGuide data={d} />}
+              {(!d.slabs || !d.metering || d.metering === "custom") && (
+                <div className="fields">
+                  <label>
+                    Rate source
+                    <select
+                      value={ui.source ?? ""}
+                      onChange={(e) =>
+                        changeUi({ source: e.target.value, confirmed: false })
+                      }
+                    >
+                      <option value="">Illustrative or unverified</option>
+                      <option>My electricity bill</option>
+                      <option>Utility schedule</option>
+                      <option>Export agreement</option>
+                    </select>
+                  </label>
+                  <label>
+                    Effective date if known
+                    <input
+                      type="date"
+                      value={ui.effective ?? ""}
+                      onChange={(e) =>
+                        changeUi({
+                          effective: e.target.value,
+                          confirmed: false,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              )}
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!ui.confirmed}
+                  onChange={(e) => changeUi({ confirmed: e.target.checked })}
+                />
+                I’ve checked my provider, import pricing and export arrangement
+              </label>
+              {!ui.confirmed && (
+                <small>
+                  Continue without checking to see an illustrative estimate.
+                </small>
+              )}
+            </div>
+            <Support data={d} set={set} />
+            <h3>How much solar will you use directly?</h3>
+            <p>
+              This is the share of solar output used as it’s generated. Your
+              bill alone can’t tell us how much you use in daylight.
+            </p>
+            <div className="fields">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!ui.unsure}
+                  onChange={(e) => changeUi({ unsure: e.target.checked })}
+                />
+                I’m unsure · compare two cases
+              </label>
+              {num("self_use", "Solar used on site", 0, 100, "%")}
+            </div>
+            {ui.unsure && (
+              <div className="fields">
+                <label>
+                  Who is home during daylight?
+                  <select
+                    value={ui.homeHours ?? ""}
+                    onChange={(e) => changeUi({ homeHours: e.target.value })}
+                  >
+                    <option value="">Not sure</option>
+                    <option>Usually someone</option>
+                    <option>Usually nobody</option>
+                  </select>
+                </label>
+                <label>
+                  When do large appliances run?
+                  <select
+                    value={ui.appliances ?? ""}
+                    onChange={(e) => changeUi({ appliances: e.target.value })}
+                  >
+                    <option value="">It varies</option>
+                    <option>Mostly daytime</option>
+                    <option>Mostly evening</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            <p className="hint">
+              {ui.unsure &&
+                (ui.appliances === "Mostly evening" ||
+                ui.homeHours === "Usually nobody"
+                  ? "Pay particular attention to the lower-use case. "
+                  : "Check how much appliance use overlaps sunny hours. ")}
+              We’ll compare {fmt(d.self_use)}% with {d.self_use > 40 ? 40 : 70}%
+              at the same size. These are scenarios, not measured usage. Your
+              answers don’t set a percentage.
+            </p>
+            <details>
+              <summary>Installation, financing and projections</summary>
+              <div className="fields">
+                {num("cost", "Installation price", 1000, 500000, "₹/kWp")}
+                {num("upkeep", "Annual non-cleaning upkeep", 0, 10000, "₹/kWp")}
+                {num(
+                  "inverter",
+                  "Inverter replacement in year 12",
+                  0,
+                  100000,
+                  "₹/kWp",
+                )}
+                {num("growth", "Annual tariff growth", 0, 20, "%")}
+                {num("discount", "Discount rate", 0, 30, "%")}
+                {num("degradation", "Annual output decline", 0, 5, "%")}
+                {!d.scheme_loan && (
+                  <>
+                    {num("loan", "Loan share", 0, 90, "%")}
+                    {num("interest", "Annual interest", 0, 40, "%")}
+                    {num("term", "Loan term", 1, 25, "years")}
+                  </>
+                )}
+                {num("carbon", "Avoided grid emissions factor", 0, 2, "kg/kWh")}
+              </div>
+            </details>
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <div className="actions">
+          <button type="button" className="secondary" onClick={back}>
+            <ArrowLeft />
+            Back
+          </button>
+          <button className="primary">
+            {busy ? (
+              <>
+                <LoaderCircle className="spin" />
+                Analysing weather…
+              </>
+            ) : (
+              <>
+                {step === 1 ? "Continue" : "Run assessment"}
+                <ArrowRight />
+              </>
+            )}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
